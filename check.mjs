@@ -1,69 +1,83 @@
+// Browser regression check. Start `npm run dev` (or `npm run build && npm start`) first.
+// URL defaults to the Next.js server on http://127.0.0.1:3000.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const base = process.env.URL || "http://127.0.0.1:3000";
+const shots = process.env.SHOTS || "/tmp";
 const browser = await chromium.launch({ channel: "chrome" });
+const ticks = "#timeline .scrub__tick";
 try {
-  const page = await browser.newPage({
-    viewport: { width: 1390, height: 910 },
-  });
-  page.setDefaultTimeout(6000);
+  const page = await browser.newPage({ viewport: { width: 1390, height: 910 } });
+  page.setDefaultTimeout(8000);
   const errors = [];
   page.on("pageerror", (e) => {
     errors.push(e);
     console.log(e);
   });
   page.on("console", (m) => {
-    if (m.type() === "error") console.log(m.text().slice(0, 90));
+    if (m.type() === "error") console.log(m.text().slice(0, 120));
   });
-  await page.goto(process.env.URL || "http://127.0.0.1:5173");
-  await page.waitForSelector("#chart button", { timeout: 20000 });
+  const year = (i) => page.locator(ticks).nth(i).click();
+
+  // Replay: capital planner vs TTC baseline, seed 42, engine toronto-capital-3.
+  await page.goto(base);
+  await page.waitForSelector(ticks, { timeout: 30000 });
   await page.waitForTimeout(2600);
-  await page.screenshot({ path: "/tmp/desk.png" });
+  await page.screenshot({ path: shots + "/desk.png" });
   assert.equal(await page.locator(".point").count(), 66);
-  assert.equal(await page.locator("#chart button").count(), 30);
+  assert.equal(await page.locator(ticks).count(), 30);
+  assert.equal(await page.locator(".ol-stop").count(), 12);
+  assert.match(await page.innerText("#choices"), /Ontario Line · under construction/);
   await page.click("#corridors circle[data-stop='1']");
-  assert.match(
-    await page.innerText("#instructions"),
-    /North|Crosstown|Bathurst/,
-  );
+  assert.match(await page.innerText("#instructions"), /North|Crosstown|Bathurst/);
   assert.match(await page.innerText("#instructions"), /No construction quote/);
   await page.keyboard.press("Escape");
-  await page.fill("#scrub", "7");
+  await year(7);
   await page.click('[data-plan="north"]');
   assert.match(await page.innerText("#instructions"), /Opened 2034/);
   await page.keyboard.press("Escape");
-  await page.fill("#scrub", "8");
+  await year(8);
   await page.click('[data-plan="north"]');
   assert.match(await page.innerText("#instructions"), /First service 2035/);
   await page.keyboard.press("Escape");
-  await page.fill("#scrub", "0");
+  // Seed 42 opens the Ontario Line in 2032; relief ramps 5% → 10% → 15%.
+  await year(5);
+  assert.match(await page.innerText("#choices"), /open since 2032 · Line 1 relief 5\.0%/);
+  await year(0);
   await page.click("#play");
-  await page.waitForFunction(
-    () => document.querySelector("#scrub").value === "1",
-  );
+  await page.waitForFunction(() => document.querySelector("#runname").textContent.startsWith("2028"));
   await page.click("#play");
   await page.selectOption("#measure", "backlog");
   await page.selectOption("#window", "5");
-  assert.equal(await page.locator("#chart button").count(), 5);
-  await page.fill("#scrub", "6");
-  await page.click('[aria-label="2033 decisions"]');
-  assert.match(await page.innerText("#choices"), /Rejected/);
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator("#chart .ch-table tr:has(td)").count(), 5);
+  await year(6);
+  assert.match(await page.innerText("#choices"), /Rejected/i);
+  await page.click("text=Decision log");
+  await page.waitForSelector(".decision-sheet .dt tbody tr");
+  assert.match(await page.innerText(".decision-sheet"), /Rejected/i);
+  await page.keyboard.press("Escape");
   await page.click("#about");
-  const [download] = await Promise.all([
-    page.waitForEvent("download"),
-    page.click("#download"),
-  ]);
-  const fs = await import("node:fs");
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click("#download")]);
   const exported = JSON.parse(fs.readFileSync(await download.path()));
   assert.equal(exported.current.frames.length, 30);
+  assert.equal(exported.current.version, "toronto-capital-3");
   assert.deepEqual(exported.current.config, exported.other.config);
   await page.keyboard.press("Escape");
+
+  // A new deterministic run, then station search and TTC data.
   await page.click("#newrun");
+  await page.waitForFunction(() => !document.querySelector("#connection").textContent.startsWith("Looking"));
+  assert.match(await page.innerText("#connection"), /Local Ollama|Ollama not running|Model list unavailable/);
   await page.fill("#p-years", "4");
   await page.fill("#p-seed", "111");
   await page.selectOption("#model", "fixed");
+  assert.match(await page.innerText("#estimate"), /0 model calls/);
   await page.click("#start");
-  assert.equal(await page.locator("#chart button").count(), 4);
-  await page.fill("#find", "Union");
+  await page.waitForFunction((s) => document.querySelectorAll(s).length === 4, ticks);
+  await page.fill("#station-search input", "Union");
   await page.keyboard.press("Enter");
   assert.match(await page.innerText("#choices"), /Union/);
   await page.click("#original");
@@ -71,16 +85,27 @@ try {
   await page.click("#explore");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await page.waitForSelector("#scrub");
-  await page.screenshot({ path: "/tmp/simphone.png" });
+  await page.waitForSelector(ticks);
+  await page.screenshot({ path: shots + "/simphone.png" });
   await page.click("#fold");
   await page.click("#log");
-  assert.match(await page.innerText("#choices"), /Completed/);
+  assert.match(await page.innerText("#choices"), /Completed/i);
   await page.setViewportSize({ width: 1390, height: 910 });
-  await page.goto(
-    new URL("/?history=1", process.env.URL || "http://127.0.0.1:5173").href,
+
+  // The model list never exposes hosted keys and is loopback-only.
+  const models = await page.evaluate(async () => (await fetch("/api/bench/models")).json());
+  assert.ok(Array.isArray(models.operators));
+  assert.ok(!JSON.stringify(models).match(/sk-|api[_-]?key/i));
+  const foreign = await page.evaluate(async () => (await fetch("/api/bench/models", { headers: { "x-forwarded-for": "203.0.113.9" } })).status);
+  assert.equal(foreign, 403);
+  const unsigned = await page.evaluate(async () =>
+    (await fetch("/api/bench/operate", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).status,
   );
-  await page.waitForSelector("#chart button");
+  assert.equal(unsigned, 400);
+
+  // Historical review challenge.
+  await page.goto(new URL("/?history=1", base).href);
+  await page.waitForSelector(ticks);
   await page.click("#about");
   assert.match(await page.innerText("#instructions"), /76.8%/);
   await page.keyboard.press("Escape");
@@ -102,7 +127,7 @@ try {
   await page.click("#overview");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(600);
-  await page.screenshot({ path: "/tmp/mob.png", fullPage: true });
+  await page.screenshot({ path: shots + "/mob.png", fullPage: true });
   await page.click('[data-l="2"]');
   assert.equal(await page.locator(".point").count(), 31);
   await page.click("[data-m=count]");
@@ -111,10 +136,14 @@ try {
   assert.match(await page.innerText("aside"), /93,284/);
   await page.click("#impact");
   assert.match(await page.innerText("aside"), /14,000/);
+  assert.match(await page.innerText("aside"), /approximate|hand-placed/i);
+  assert.equal(await page.locator("#ontario polyline[stroke-dasharray]").count(), 1);
   await page.click("#sources");
-  await page.click("#close");
+  assert.match(await page.innerText("[role=dialog]"), /not a verified alignment/);
+  await page.keyboard.press("Escape");
   await page.click("#overview");
   assert.deepEqual(errors, []);
+  console.log("Browser check passed");
 } finally {
   await browser.close();
 }
