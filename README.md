@@ -1,8 +1,10 @@
 # TTC Subway Benchmark
 
+For other agents, start with the [portable handoff](HANDOFF.md), [coding guide](AGENTS.md) or [simulated operator brief](OPERATOR.md).
+
 ## Operations replay
 
-Run `npm ci` and `npm run dev` using Node 22.12+ and open the printed local URL. The home page runs without credentials. It starts with the **Capital planner** versus **TTC baseline**, seed 42, annual steps from 2027 to 2056. These and the Rule operator are non-AI scenarios. The latter keeps GTFS service and requests a steady repair allowance. Neither represents an official operating plan.
+Run `npm ci` and `npm run dev` using Node 22.12+ and open the printed local URL. The home page runs without credentials. It starts with the **Capital planner** versus **TTC baseline**, seed 42, annual steps from 2027 to 2056. All three built-in policies are non-AI scenarios. The TTC baseline holds GTFS service and requests a steady repair allowance. The Rule operator adjusts service and repairs using demand and asset condition. None represents an official operating plan.
 
 - Use the run selector to swap operators. The solid blue chart and map follow the selected run. Dashed grey shows the comparator. Only identical scenario settings, version, horizon and seed are eligible. Use play, step, speed, the year slider and the 5-year, 10-year or full chart window to explore. Click any chart year for proposals, quotes, accepted or rejected actions and their effects. Select a station on the map or type its name with the station selector focused.
 - **New run** adjusts funding, demand growth, asset wear, horizon and seed. Matching baselines are generated locally. **Scores & export** shows six independent scores, a three-seed baseline sensitivity check and a JSON download with both full histories. Repeat a model with several seeds for model-specific sensitivity. New completed runs are saved in browser local storage on this origin. Reloading opens the default pair and keeps saved runs in the selector. Export before clearing storage.
@@ -20,7 +22,7 @@ The full [methodology](public/methodology.html) covers geometry limits, budget r
 
 Start Ollama on its default loopback address with a local JSON-capable text model installed. Run Vite dev or preview on localhost. Open **New run**, select an installed model, check the call count, choose a short horizon first and explicitly press **Start simulation**. Static hosting supports deterministic baselines without the adapter. There is no paid provider, cloud fallback, credential or automatic inference. Keep this Vite middleware loopback-only. Any future hosted provider must read its credentials in server code from the hosting environment, never a client or VITE variable.
 
-[operator.js](operator.js) and [local-api.js](local-api.js) send each annual observation to the selected local model. One generation per step, no retries. Each response is a JSON object with an actions array of up to 12 records with line, type, integer amount and brief public reason. Invalid actions are logged. A malformed envelope, changed model digest or timeout stops the run. Closing the dialog cancels the request. Only complete operations runs are saved. Each export includes the local model name, digest, prompt, inputs and decisions. Re-running inference may vary. Replaying saved actions does not require inference.
+[operator.js](operator.js) and [local-api.js](local-api.js) send each annual observation to the selected local model. One generation per step, no retries. Each response is a JSON object with an ordered actions array of up to 12 records. Each action needs a type and brief public reason. The [tool reference](OPERATOR.md) lists the remaining fields by action. Invalid actions are logged. A malformed envelope, changed model digest or timeout stops the run. Closing the dialog cancels the request. Only complete operations runs are saved. Each export includes the local model name, digest, prompt, inputs and decisions. Re-running inference may vary. Replaying saved actions does not require inference.
 
 ### Tests
 
