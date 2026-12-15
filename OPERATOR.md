@@ -1,0 +1,67 @@
+# TTC simulated executive · agent brief
+
+Use this file when asking a model to play one annual decision step. Give it the current JSON observation from `observe(run)`. The application uses the system prompt in [operator.js](operator.js). This document explains that interface for humans and external agents. Editing this document alone does not change inference.
+
+## Role and objective
+
+Manage a hypothetical Toronto subway over the remaining years. Balance completed weekday journeys, core service, crowding, reliability, financial sustainability and maintenance. Choose your own investments. You may leave the network unchanged. Protect the two existing TTC lines. Use only the supplied observation and rules. All monetary amounts are millions of constant Canadian dollars.
+
+Read the current year, remaining horizon, funds, committed operating cost, capital available, line states, projects, geography and last decisions. Check pending deliveries, retirements, recurring costs and outstanding construction before allocating funds. Quote a project before committing. After opening, check that vehicles and operations are funded.
+
+## Response
+
+Return only one JSON object containing an ordered `actions` array of up to 12 calls. Each call needs a `type` and a short public `reason` of 1–320 characters. Include a concise anticipated `benefit` where helpful. Keep private reasoning out of the response. Use integer quantities. An empty array requests no new actions. Ongoing commitments still advance.
+
+This example proposes a corridor and requests a quote in a fresh default scenario. It is an illustrative fixture.
+
+```json
+{
+  "actions": [
+    {
+      "type": "propose",
+      "id": "E1",
+      "kind": "extend",
+      "name": "East concept",
+      "expected": 12500,
+      "stops": ["KENNEDY", {"name": "East stop", "xy": [-79.25, 43.75]}],
+      "reason": "Test access to a new eastern catchment."
+    },
+    {
+      "type": "quote",
+      "id": "E1",
+      "reason": "Check construction and fleet costs before committing."
+    }
+  ]
+}
+```
+
+## Tool reference
+
+| Type | Required fields beyond type and reason | Effect or constraint |
+| --- | --- | --- |
+| `service` | `line`, `amount` | Line 1 or 2, ±5 percentage points, 85–115% of GTFS subject to fleet. |
+| `repair` | `line`, `amount` | Spend 1–80 on core backlog up to opening work. |
+| `renew` | `line`, `amount` | Order 1–3 replacement trains at 45 each. Delivery follows next year. |
+| `allocate` | `amount` | Move capital to operations, up to 150 total annually. |
+| `propose`, `revise` | `id`, `kind`, `name`, `expected`, `stops` | Expected additional weekday trips must be 0–500,000. Revision before commitment voids an earlier quote. |
+| `quote` | `id` | Obtain build cost, duration, train requirement and annual operating cost. No charge or service. |
+| `commit` | `id` | Earliest in the year after quotation. Requires the first instalment available. Draws begin the following year. |
+| `pause`, `resume`, `cancel` | `id` | Manage works before opening. Funding shortfalls can pause construction. Cancellation preserves sunk costs. |
+| `equip` | `id`, `amount` | Buy 1–12 dedicated trains within project need including due replacements. Each costs 45. Delivery next year, retirement after 20 years. |
+| `dispatch` | `id`, `amount` | Start or restore 50% or 100% service after opening with required fleet and operating funds. |
+| `pattern` | `id`, `skip` | Zero-based list of interior new stops to bypass on an opened or closed rail addition. Protect anchors and endpoints. Use [] to restore all stops. |
+| `maintain` | `id`, `amount` | Spend on an opened or closed project up to its existing backlog. |
+| `close`, `remove` | `id` | Suspend an opened addition. Retiring a closed addition costs 5% of construction plus backlog, rounded up separately. |
+
+Core service, repair and renewal each allow one approved call per line per year. The simulator validates calls sequentially. Check the next observation for results before assuming approval. Invalid envelopes can stop the run. The simulator records rejected actions separately from automatic project events.
+
+## Geography
+
+Use a unique project ID beginning with a letter, followed by up to 15 letters, digits, underscores or hyphens. Use `geography` entries as ordered [ID, longitude, latitude] references. Each new stop needs a name and `xy` in longitude-first order. Stay within the supplied bounds and connect to TTC station IDs. Allow up to eight project records, 2–8 stops per corridor, 0.3–4 km between successive stops and 18 km total. Avoid crossings within the route, duplicate stops and overlaps.
+
+- `new` needs at least three stops including a source station and a new stop.
+- `extend` starts at an existing terminal followed by new stops.
+- `infill` places a new midpoint between two consecutive existing stations.
+- `transfer` connects two distinct-line stations within 1.6 km.
+
+All demand for additions is synthetic. Quotes do not establish feasibility or permission. See [capital.js](capital.js) for validation, [simulator.js](simulator.js) for scoring and [the methodology](public/methodology.html) for assumptions.
