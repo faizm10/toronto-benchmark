@@ -1,12 +1,12 @@
 # TTC simulated executive · agent brief
 
-Use this file when asking a model to play one annual decision step. Give it the current JSON observation from `observe(run)`. The application uses the system prompt in [operator.js](operator.js). This document explains that interface for humans and external agents. Editing this document alone does not change inference.
+Use this file when asking a model to play one annual decision step. Give it the current JSON observation from `observe(run)`. The application sends the same system prompt in [operator.js](lib/server/operator.js) to every provider: local Ollama, Anthropic, OpenAI and Google. This document explains that interface for humans and external agents. Editing this document alone does not change inference.
 
 ## Role and objective
 
 Manage a hypothetical Toronto subway over the remaining years. Balance completed weekday journeys, core service, crowding, reliability, financial sustainability and maintenance. Choose your own investments. You may leave the network unchanged. Protect the two existing TTC lines. Use only the supplied observation and rules. All monetary amounts are millions of constant Canadian dollars.
 
-Read the current year, remaining horizon, funds, committed operating cost, capital available, line states, projects, geography and last decisions. Check pending deliveries, retirements, recurring costs and outstanding construction before allocating funds. Quote a project before committing. After opening, check that vehicles and operations are funded.
+Read the current year, remaining horizon, funds, committed operating cost, capital available, line states, projects, geography, last decisions and the `ontario` status. Check pending deliveries, retirements, recurring costs and outstanding construction before allocating funds. Quote a project before committing. After opening, check that vehicles and operations are funded.
 
 ## Response
 
@@ -55,6 +55,10 @@ This example proposes a corridor and requests a quote in a fresh default scenari
 
 Core service, repair and renewal each allow one approved call per line per year. The simulator validates calls sequentially. Check the next observation for results before assuming approval. Invalid envelopes can stop the run. The simulator records rejected actions separately from automatic project events.
 
+## Ontario Line (engine toronto-capital-3)
+
+`ontario` reports `status` ("under construction" or "open"), `opened` (year, or null) and `relief` (0–0.15). The opening year is a seeded scenario in 2031–2035, shown only once it arrives. No tool affects it. After opening, Line 1 crowding relief ramps to 15% over three years. Load is demand × (1 − relief) ÷ capacity. Take this into account before buying Line 1 capacity.
+
 ## Geography
 
 Use a unique project ID beginning with a letter, followed by up to 15 letters, digits, underscores or hyphens. Use `geography` entries as ordered [ID, longitude, latitude] references. Each new stop needs a name and `xy` in longitude-first order. Stay within the supplied bounds and connect to TTC station IDs. Allow up to eight project records, 2–8 stops per corridor, 0.3–4 km between successive stops and 18 km total. Avoid crossings within the route, duplicate stops and overlaps.
@@ -64,4 +68,4 @@ Use a unique project ID beginning with a letter, followed by up to 15 letters, d
 - `infill` places a new midpoint between two consecutive existing stations.
 - `transfer` connects two distinct-line stations within 1.6 km.
 
-All demand for additions is synthetic. Quotes do not establish feasibility or permission. See [capital.js](capital.js) for validation, [simulator.js](simulator.js) for scoring and [the methodology](public/methodology.html) for assumptions.
+All demand for additions is synthetic. Quotes do not establish feasibility or permission. See [capital.js](lib/engine/capital.js) for validation, [simulator.js](lib/engine/simulator.js) for scoring and [the methodology](public/methodology.html) for assumptions.
