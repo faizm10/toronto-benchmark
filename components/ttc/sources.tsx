@@ -40,74 +40,81 @@ export function Methods({ year, data, setup }: { year: number; data: History[str
   return (
     <div className="prose-ttc">
       <p>
-        Toronto · Source snapshot collected 15 December 2026. The map filter changes visible routes. The comparison
-        always covers both lines. Only incident measures change with the year.
+        Toronto · We collected these sources on 15 December 2026. The map filter only changes which lines you see. The
+        comparison always covers both lines. Only the incident numbers change when you pick a year.
       </p>
-      <h3>Planned service & geography</h3>
+      <h3>Planned service & map</h3>
       <p>
-        <Src id="gt">TTC merged GTFS</Src> · completegtfs.zip, 1 Nov–19 Dec 2026 by feed_info. Applied Tuesday service
-        and calendar exceptions for 15 Dec. The next feed starts 20 Dec. Route type 1, routes 1 and 2. Each scheduled
-        trip ID counts once, including short turns. Station departures include both directions, excluding final stops
-        and no-pickup calls. Times use Toronto service hours, so 25:00 means 1 am the next day. No actual headways,
-        cancellations or loads are inferred.
-      </p>
-      <p>
-        Each route follows the most frequent full-length shape among longest trips, breaking ties by feed order. Points
-        average distinct platform coordinates by line and parent station or stop name. At shared stations, the larger
-        visible line value determines circle size, colour and position. Select it to see both records. Grey dots mean
-        no incident match. Circle diameter follows the square root of the count plus a minimum size. Zoom or use the
-        station search to separate close points. Historical incidents use this fixed geography. Extensions and closures
-        change comparability.
-      </p>
-      <h3>Typical weekday demand</h3>
-      <p>
-        <Src id="ride">TTC Subway Ridership 2024–25, p. 1</Src> · Sep 2024–Nov 2025. Line boardings and platform usage
-        are different measures. Usage includes travel to and from platforms. Interchanges appear on each line. Never sum
-        them as unique people. Dundas is TMU and Eglinton West is Cedarvale.
+        <Src id="gt">TTC merged GTFS</Src> · completegtfs.zip, valid 1 Nov–19 Dec 2026. GTFS is the TTC&apos;s published
+        timetable. We used the Tuesday timetable for 15 Dec, with that day&apos;s changes. The next timetable starts 20
+        Dec. We only use subway Lines 1 and 2. Every scheduled trip counts once, including trips that turn back early.
+        Station departures count both directions, but not the last stop or stops where riders can&apos;t board. Times
+        follow TTC service hours, so 25:00 means 1 am the next day. This is the plan, not what really ran: it does not
+        show real gaps between trains, cancelled trips or how full trains were.
       </p>
       <p>
-        These totals cannot identify station pairs. Estimation would require station entries and exits by time,
-        surveyed or anonymized trip chains, transfer paths and directional train loads to calibrate and validate
-        estimates with uncertainty. No passenger flows are drawn.
+        Each line is drawn along its most common full-length route. Each station dot sits at the average position of its
+        platforms. Where two lines share a station, the line with the bigger number sets the dot&apos;s size, colour and
+        position. Click it to see both lines. A grey dot means no incident could be matched to that station. Bigger dots
+        mean bigger counts (size grows with the square root). Zoom in or search for a station to pull apart dots that
+        overlap. Past incidents are placed on today&apos;s map, so years before an extension or closure don&apos;t compare
+        perfectly.
       </p>
-      <h3>Historical incident logs</h3>
+      <h3>A normal weekday</h3>
       <p>
-        <Src id="log">City of Toronto · TTC subway delays</Src> · 1 Jan 2014–31 Oct 2026. Annual workbooks through 2024,
-        then the since-2025 CSV. All years use 1 Jan–31 Oct, including leap days. Only trimmed, uppercased YU and BD
-        enter the respective totals. Each row counts, including zero minutes and unknown causes. Rows may repeat
-        disruptions or omit events. Min Delay sums service minutes, never passenger-minutes lost.
+        <Src id="ride">TTC Subway Ridership 2024–25, p. 1</Src> · Sep 2024–Nov 2025. Line boardings (people getting on a
+        line) and platform usage are two different counts. Platform usage includes people walking to and from the
+        platforms. Transfer stations are counted once on each line, so never add them up as if they were different
+        people. Dundas is now TMU and Eglinton West is now Cedarvale.
       </p>
       <p>
-        Station matches require a name on that line after stripping punctuation, station and line suffixes, with aliases
-        including Bloor/Yonge, Downsview and Sheppard. Yards, conflicts and uncertain locations stay in line totals only.
-        A missing station record means no match, including stations that had yet to open.
+        These totals can&apos;t tell us where people travel from and to. Working that out would need entries and exits by
+        time of day, trip surveys or anonymous trip records, transfer routes and how full each train is in each
+        direction. So the map draws no passenger flows.
       </p>
-      <h3>Jan–Oct {year} audit</h3>
+      <h3>Past incident records</h3>
+      <p>
+        <Src id="log">City of Toronto · TTC subway delays</Src> · 1 Jan 2014–31 Oct 2026. Yearly spreadsheets up to 2024,
+        then one file since 2025. Every year uses 1 Jan–31 Oct so years compare fairly. Only rows marked YU (Line 1) or
+        BD (Line 2) count toward each line. Every row counts, even ones with zero minutes or no known cause. Some delays
+        may be logged twice and some may be missing. Delay minutes are how long service was held up. They are not the
+        time passengers lost.
+      </p>
+      <p>
+        A record is matched to a station when its name matches a station on that line, after removing punctuation and
+        words like &ldquo;station&rdquo; or the line name. Common other names, like Bloor/Yonge, Downsview and Sheppard,
+        also match. Records at yards, or with a conflicting or unclear location, only count toward the line total. If
+        a station has no record, nothing matched, which includes stations that had not opened yet.
+      </p>
+      <h3>Jan–Oct {year} check</h3>
       {[1, 2].map((n) => (
         <p key={n}>
-          Line {n} · {data[n].unlocated} rows without a station match. Codes absent from both the current CSV and
-          historical workbook (rows) · {codes(data[n].unknown)}.
+          Line {n} · {data[n].unlocated} rows could not be matched to a station. Delay codes we could not look up (number
+          of rows) · {codes(data[n].unknown)}.
         </p>
       ))}
       <details>
-        <summary>Excluded line values · {Object.values(data.excluded).reduce((a, b) => a + b, 0)} rows</summary>
+        <summary>
+          Rows left out because the line code isn&apos;t YU or BD ·{" "}
+          {Object.values(data.excluded).reduce((a, b) => a + b, 0)} rows
+        </summary>
         <p>{codes(data.excluded)}</p>
       </details>
-      <h3>Funding & forecasts</h3>
+      <h3>Money & forecasts</h3>
       <p>
-        <Src id="fleet">TTC April 2026, pp. 4, 13–14</Src> covers procurement, excluding extension trains.{" "}
+        <Src id="fleet">TTC April 2026, pp. 4, 13–14</Src> covers buying trains, not trains for new extensions.{" "}
         <Src id="budget">City 2026, p. 2</Src>, <Src id="needs">TTC 2026–40, p. 9</Src> and{" "}
-        <Src id="q3">City Q3 2026, p. 83</Src> have different reporting periods and overlapping scopes. All amounts in
-        CAD. Complete operating and maintenance costs by line are unavailable.
+        <Src id="q3">City Q3 2026, p. 83</Src> cover different time periods and partly overlap, so don&apos;t add them
+        together. All amounts are in Canadian dollars. Full running and repair costs for each line are not published.
       </p>
       <h3>Ontario Line</h3>
       <p>
-        <Src id="ol">Metrolinx Dec 2020, table 4-5</Src> models alternatives for 2041.{" "}
-        <Src id="city">City Q4 2025, p. 6</Src> and <Src id="builds">Ontario Builds Sep 2026</Src> do not establish a
-        revenue-service date. <Src id="olProject">Metrolinx</Src> describes a 15.6 km line with 15 stations from
-        Exhibition to Line 5 at Don Mills. The drawn line uses hand-placed approximate station positions joined by
-        straight segments. It is not GTFS, not a verified alignment and not in service. Interchanges reuse GTFS
-        positions of Osgoode, Queen and Pape.
+        <Src id="ol">Metrolinx Dec 2020, table 4-5</Src> forecasts options for 2041.{" "}
+        <Src id="city">City Q4 2025, p. 6</Src> and <Src id="builds">Ontario Builds Sep 2026</Src> don&apos;t give an
+        opening date. <Src id="olProject">Metrolinx</Src> describes a 15.6 km line with 15 stations from Exhibition to
+        Line 5 at Don Mills. We placed the stations by hand at approximate spots and joined them with straight lines. It
+        is not GTFS, not a verified alignment (the real route may differ) and not in service. The transfer stations use
+        the real GTFS positions of Osgoode, Queen and Pape.
       </p>
       <h3 id="setup">Mapbox setup</h3>
       <p>
