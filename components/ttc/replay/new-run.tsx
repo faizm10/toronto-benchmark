@@ -10,6 +10,56 @@ import type { History, Network } from "@/lib/ttc";
 import type { Run } from "./types";
 
 type Operator = { id: string; provider: string; label: string; name: string; hosted: boolean; digest?: string };
+
+// Runs one AI operator through every year. Throws on any failure: no non-AI fallback.
+export async function runModel(
+  net: Network,
+  hist: History,
+  cfg: typeof defaults,
+  op: Operator,
+  signal: AbortSignal,
+  onYear: (year: number) => void,
+): Promise<Run> {
+  const result: Run = start(net, hist, cfg, "ai");
+  result.created = new Date().toISOString();
+  for (let i = 0; i < cfg.years; i++) {
+    onYear(i + 1);
+    const observation = observe(result);
+    const res = await fetch("/api/bench/operate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-TTC-Run": "1" },
+      body: JSON.stringify({ id: op.id, observation }),
+      signal,
+    });
+    const payload = await res.json();
+    if (!res.ok) throw Error(payload.error);
+    if (payload.model?.provider !== op.provider || payload.model?.name !== op.name)
+      throw Error("Unexpected operator identity");
+    if (
+      payload.version !== version ||
+      (result.model &&
+        (result.model.digest !== payload.model.digest ||
+          result.model.id !== payload.model.id ||
+          result.promptDigest !== payload.promptDigest))
+    )
+      throw Error("Engine, prompt or model changed during this run");
+    result.model = payload.model;
+    result.system = payload.system;
+    result.promptDigest = payload.promptDigest;
+    advance(result, payload.actions, {
+      model: payload.model,
+      temperature: 0.2,
+      seed: observation.year,
+      ...(payload.warnings?.length ? { warnings: payload.warnings } : {}),
+      ...(payload.usage ? { usage: payload.usage } : {}),
+    });
+  }
+  return result;
+}
+
+export type Failure = { name: string; error: string };
+const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
+
 const fields: Record<string, string> = {
   years: "Years from 2027",
   seed: "Random seed",
@@ -30,13 +80,19 @@ export function NewRun({
   hist,
   initial,
   onComplete,
+  onSaved,
+  onBenchmark,
 }: {
   net: Network;
   hist: History;
   initial: Run["config"];
   onComplete: (result: Run | null, cfg: Run["config"], agent: string) => void;
+  onSaved: (result: Run, cfg: Run["config"]) => void;
+  onBenchmark: (cfg: Run["config"], failures: Failure[]) => void;
 }) {
+  const [mode, setMode] = React.useState<"single" | "benchmark">("single");
   const [choice, setChoice] = React.useState("planner");
+  const [chosen, setChosen] = React.useState<string[]>([]);
   const [values, setValues] = React.useState<Record<string, string>>(() =>
     Object.fromEntries(Object.keys(fields).map((k) => [k, String(initial[k])])),
   );
@@ -61,6 +117,16 @@ export function NewRun({
 
   const selected = ops?.operators.find((o) => o.id === choice);
   const years = +values.years || 0;
+  const picks = ops?.operators.filter((o) => chosen.includes(o.id)) ?? [];
+  const billed = [...new Set(picks.filter((o) => o.hosted).map((o) => o.label))];
+  const benchEstimate =
+    picks.length < 2
+      ? "Pick at least 2 AI models. For one model, use One operator."
+      : `Up to ${picks.length * years} model calls: ${picks.length} models × ${years} years, one call per model per year.` +
+        (billed.length
+          ? ` Hosted calls are billed to the API keys on this machine (${billed.join(", ")}; about 6k input and up to 1.6k output tokens each).`
+          : " Local only, no paid API.") +
+        " Models run one after another. Closing stops the benchmark and keeps finished runs.";
   const estimate = selected
     ? selected.hosted
       ? `Up to ${years} calls to ${selected.label}, one per year, billed to the API key on this machine (about 6k input and up to 1.6k output tokens each). Closing stops the run.`
@@ -71,50 +137,43 @@ export function NewRun({
     e.preventDefault();
     if (!form.current?.reportValidity()) return;
     const cfg = { ...defaults, ...Object.fromEntries(Object.keys(fields).map((k) => [k, Number(values[k])])) };
+    if (mode === "benchmark") return picks.length >= 2 && startBenchmark(cfg);
     if (!selected) return onComplete(null, cfg, choice);
     setBusy(true);
     abort.current = new AbortController();
     const signal = abort.current.signal;
     try {
-      const result: Run = start(net, hist, cfg, "ai");
-      result.created = new Date().toISOString();
-      for (let i = 0; i < cfg.years; i++) {
-        setProgress(`Year ${i + 1} of ${cfg.years} · waiting for ${selected.label} decision…`);
-        const observation = observe(result);
-        const res = await fetch("/api/bench/operate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-TTC-Run": "1" },
-          body: JSON.stringify({ id: selected.id, observation }),
-          signal,
-        });
-        const payload = await res.json();
-        if (!res.ok) throw Error(payload.error);
-        if (payload.model?.provider !== selected.provider || payload.model?.name !== selected.name)
-          throw Error("Unexpected operator identity");
-        if (
-          payload.version !== version ||
-          (result.model &&
-            (result.model.digest !== payload.model.digest ||
-              result.model.id !== payload.model.id ||
-              result.promptDigest !== payload.promptDigest))
-        )
-          throw Error("Engine, prompt or model changed during this run");
-        result.model = payload.model;
-        result.system = payload.system;
-        result.promptDigest = payload.promptDigest;
-        advance(result, payload.actions, {
-          model: payload.model,
-          temperature: 0.2,
-          seed: observation.year,
-          ...(payload.warnings?.length ? { warnings: payload.warnings } : {}),
-          ...(payload.usage ? { usage: payload.usage } : {}),
-        });
-      }
+      const result = await runModel(net, hist, cfg, selected, signal, (y) =>
+        setProgress(`Year ${y} of ${cfg.years} · waiting for ${selected.label} decision…`),
+      );
       onComplete(result, cfg, "ai");
     } catch (err) {
-      setProgress("Run stopped. " + (err instanceof Error ? err.message : String(err)));
+      setProgress("Run stopped. " + message(err));
       setBusy(false);
     }
+  }
+
+  // Each chosen model drives the same scenario in turn. Finished runs are saved one by one,
+  // so closing the dialog keeps them. A failed model is reported, never replaced.
+  async function startBenchmark(cfg: typeof defaults) {
+    const picked = picks;
+    setBusy(true);
+    abort.current = new AbortController();
+    const signal = abort.current.signal;
+    const failures: Failure[] = [];
+    for (const [m, op] of picked.entries()) {
+      const name = op.label + " · " + op.name;
+      try {
+        const result = await runModel(net, hist, cfg, op, signal, (y) =>
+          setProgress(`Model ${m + 1} of ${picked.length} · ${name} · year ${y} of ${cfg.years}…`),
+        );
+        onSaved(result, cfg);
+      } catch (err) {
+        if (signal.aborted) return;
+        failures.push({ name, error: message(err) });
+      }
+    }
+    onBenchmark(cfg, failures);
   }
 
   const local = ops?.operators.filter((o) => !o.hosted) ?? [];
@@ -127,38 +186,71 @@ export function NewRun({
         get the same observations, rules, validation and seeded events.
       </p>
       <label className="field">
-        Operator
-        <NativeSelect id="model" value={choice} disabled={busy} onChange={(e) => setChoice(e.target.value)} className="w-full">
-          <NativeSelectOptGroup label="Baselines">
-            {baselines.map(([id, name]) => (
-              <NativeSelectOption key={id} value={id}>
-                {name}
-              </NativeSelectOption>
-            ))}
-          </NativeSelectOptGroup>
-          {local.length > 0 && (
-            <NativeSelectOptGroup label="Local · Ollama">
-              {local.map((o) => (
-                <NativeSelectOption key={o.id} value={o.id}>
-                  {o.name} · local AI
+        Mode
+        <NativeSelect
+          id="mode"
+          value={mode}
+          disabled={busy}
+          onChange={(e) => setMode(e.target.value as "single" | "benchmark")}
+          className="w-full"
+        >
+          <NativeSelectOption value="single">One operator</NativeSelectOption>
+          <NativeSelectOption value="benchmark">Model benchmark · 2+ AI models, same scenario</NativeSelectOption>
+        </NativeSelect>
+      </label>
+      {mode === "benchmark" ? (
+        <fieldset id="models" className="field" disabled={busy}>
+          <legend>AI models · each one runs every year and designs its own new lines</legend>
+          {ops && !ops.operators.length && <p className="muted">No AI models found. Start Ollama or add a provider key.</p>}
+          {ops?.operators.map((o) => (
+            <label key={o.id} className="check">
+              <input
+                type="checkbox"
+                value={o.id}
+                checked={chosen.includes(o.id)}
+                onChange={(e) =>
+                  setChosen(e.target.checked ? [...chosen, o.id] : chosen.filter((x) => x !== o.id))
+                }
+              />
+              {o.name} · {o.hosted ? o.label + " · hosted" : "local AI"}
+            </label>
+          ))}
+        </fieldset>
+      ) : (
+        <label className="field">
+          Operator
+          <NativeSelect id="model" value={choice} disabled={busy} onChange={(e) => setChoice(e.target.value)} className="w-full">
+            <NativeSelectOptGroup label="Baselines">
+              {baselines.map(([id, name]) => (
+                <NativeSelectOption key={id} value={id}>
+                  {name}
                 </NativeSelectOption>
               ))}
             </NativeSelectOptGroup>
-          )}
-          {["Anthropic", "OpenAI", "Google"].map((p) => {
-            const list = hosted.filter((o) => o.label === p);
-            return list.length ? (
-              <NativeSelectOptGroup key={p} label={p + " · hosted"}>
-                {list.map((o) => (
+            {local.length > 0 && (
+              <NativeSelectOptGroup label="Local · Ollama">
+                {local.map((o) => (
                   <NativeSelectOption key={o.id} value={o.id}>
-                    {o.name} · {p}
+                    {o.name} · local AI
                   </NativeSelectOption>
                 ))}
               </NativeSelectOptGroup>
-            ) : null;
-          })}
-        </NativeSelect>
-      </label>
+            )}
+            {["Anthropic", "OpenAI", "Google"].map((p) => {
+              const list = hosted.filter((o) => o.label === p);
+              return list.length ? (
+                <NativeSelectOptGroup key={p} label={p + " · hosted"}>
+                  {list.map((o) => (
+                    <NativeSelectOption key={o.id} value={o.id}>
+                      {o.name} · {p}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelectOptGroup>
+              ) : null;
+            })}
+          </NativeSelect>
+        </label>
+      )}
       <div id="params" className="grid grid-cols-2 gap-2">
         {Object.entries(fields).map(([k, name]) => (
           <label key={k} className="field">
@@ -192,12 +284,15 @@ export function NewRun({
                 "Only completed runs are saved in this browser.",
               ].join(" ")}
       </p>
-      <p id="estimate" className={selected?.hosted ? "estimate warn" : "estimate"}>
-        {estimate}
+      <p
+        id="estimate"
+        className={(mode === "benchmark" ? billed.length : selected?.hosted) ? "estimate warn" : "estimate"}
+      >
+        {mode === "benchmark" ? benchEstimate : estimate}
       </p>
-      <Button id="start" type="submit" disabled={busy}>
+      <Button id="start" type="submit" disabled={busy || (mode === "benchmark" && picks.length < 2)}>
         {busy ? <Loader2 className="animate-spin" /> : <Play />}
-        {busy ? "Running…" : "Start simulation"}
+        {busy ? "Running…" : mode === "benchmark" ? "Start benchmark" : "Start simulation"}
       </Button>
       <p role="status" id="progress" className="muted">
         {progress}
