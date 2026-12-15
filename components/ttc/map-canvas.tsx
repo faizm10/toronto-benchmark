@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { flushSync } from "react-dom";
 import { createMap, type Projector, type Theme, type XY } from "@/lib/map-engine";
 
 type MapState = { proj: Projector | null; tick: number };
@@ -30,7 +31,6 @@ export function MapCanvas({
   const base = React.useRef<HTMLDivElement>(null);
   const controller = React.useRef<Awaited<ReturnType<typeof createMap>> | null>(null);
   const [state, setState] = React.useState<MapState>({ proj: null, tick: 0 });
-  const frame = React.useRef(0);
   const latest = React.useRef({ onProvider, onReady, theme });
   React.useEffect(() => {
     latest.current = { onProvider, onReady, theme };
@@ -38,10 +38,19 @@ export function MapCanvas({
 
   React.useEffect(() => {
     let alive = true;
+    let pending = false;
+    // The basemap fires `move` inside its own animation frame, just before it paints.
+    // Re-project the overlay in a microtask of that same task and commit it synchronously,
+    // so stations and lines paint in the same frame as the tiles instead of trailing a frame
+    // behind while dragging. The microtask also coalesces several moves and keeps flushSync
+    // out of React lifecycles when a move is triggered from an effect (fit, focus).
     const bump = () => {
-      cancelAnimationFrame(frame.current);
-      frame.current = requestAnimationFrame(() => {
-        if (alive) setState({ proj: controller.current?.current ?? null, tick: performance.now() });
+      if (pending) return;
+      pending = true;
+      queueMicrotask(() => {
+        pending = false;
+        if (!alive) return;
+        flushSync(() => setState({ proj: controller.current?.current ?? null, tick: performance.now() }));
       });
     };
     createMap(base.current!, {
