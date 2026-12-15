@@ -104,7 +104,8 @@ try {
     digest: "sha256:" + name,
     hosted: false,
   }));
-  await bench.route("**/api/bench/models", (r) => r.fulfill({ json: { ollama: true, operators: fake } }));
+  const plan = { id: "claude-code:sub-x", provider: "claude-code", label: "Claude subscription", name: "sub-x", cli: "claude", hosted: false, subscription: true };
+  await bench.route("**/api/bench/models", (r) => r.fulfill({ json: { ollama: true, operators: [...fake, plan] } }));
   await bench.route("**/api/bench/operate", async (r) => {
     const op = fake.find((o) => o.id === r.request().postDataJSON().id);
     if (op.name === "fake-c") return r.fulfill({ status: 502, json: { error: "Stub model offline" } });
@@ -127,12 +128,18 @@ try {
   await bench.keyboard.press("Escape");
   await bench.click("#newrun");
   await bench.waitForFunction(() => !document.querySelector("#connection").textContent.startsWith("Looking"));
+  await bench.selectOption("#model", plan.id);
+  assert.match(await bench.innerText("#estimate"), /through the claude tool\. Claude subscription calls use your plan's usage limits/);
+  assert.match(await bench.innerText("#connection"), /Subscriptions · Claude subscription/);
   await bench.selectOption("#mode", "benchmark");
   assert.ok(await bench.isDisabled("#start"));
   for (const o of fake) await bench.check(`#models input[value="${o.id}"]`);
   await bench.fill("#p-years", "3");
   await bench.fill("#p-seed", "7");
   assert.match(await bench.innerText("#estimate"), /Up to 9 model calls/);
+  await bench.check(`#models input[value="${plan.id}"]`);
+  assert.match(await bench.innerText("#estimate"), /Up to 12 model calls.*not an API key/);
+  await bench.uncheck(`#models input[value="${plan.id}"]`);
   await bench.click("#start");
   await bench.waitForSelector("#benchmark-table", { timeout: 20000 });
   assert.equal(await bench.locator('#benchmark-table tbody tr[data-ai="1"]').count(), 2);
