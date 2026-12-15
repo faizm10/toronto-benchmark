@@ -29,6 +29,8 @@ const providerNames: Record<string, string> = {
   anthropic: "Anthropic",
   openai: "OpenAI",
   google: "Google",
+  "claude-code": "Claude subscription",
+  codex: "ChatGPT subscription",
 };
 
 export const label = (r: Run) =>
