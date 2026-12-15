@@ -1,0 +1,5 @@
+raw/
+.venv/
+.env*
+node_modules/
+dist/
