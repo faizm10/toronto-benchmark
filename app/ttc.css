@@ -967,6 +967,36 @@ small.cite {
   font-weight: 550;
   color: var(--muted-foreground);
 }
+fieldset.field {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.field .check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--secondary);
+  color: var(--foreground);
+  font-weight: 500;
+  cursor: pointer;
+}
+.field .check input {
+  accent-color: var(--accent-blue);
+}
+/* Let wide tables scroll inside the dialog instead of widening it. */
+#instructions {
+  min-width: 0;
+}
+#benchmark-table td:first-child {
+  min-width: 150px;
+}
+.findings li {
+  margin: 4px 0;
+}
 .estimate {
   font-size: 12.5px;
   padding: 8px 10px;

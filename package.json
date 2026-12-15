@@ -6,7 +6,7 @@
     "dev": "next dev -H 127.0.0.1",
     "build": "next build",
     "start": "next start -H 127.0.0.1",
-    "test": "node --test lib/engine/simulator.test.js lib/server/providers.test.js",
+    "test": "node --test lib/engine/simulator.test.js lib/engine/summary.test.js lib/server/providers.test.js",
     "test:browser": "node check.mjs"
   },
   "repository": {

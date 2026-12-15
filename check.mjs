@@ -92,6 +92,61 @@ try {
   assert.match(await page.innerText("#choices"), /Completed/i);
   await page.setViewportSize({ width: 1390, height: 910 });
 
+  // Model benchmark with stubbed operators: no real model is called. fake-c fails on purpose.
+  const bench = await browser.newPage({ viewport: { width: 1390, height: 910 } });
+  bench.setDefaultTimeout(8000);
+  bench.on("pageerror", (e) => errors.push(e));
+  const fake = ["fake-a", "fake-b", "fake-c"].map((name) => ({
+    id: "ollama:" + name,
+    provider: "ollama",
+    label: "Ollama",
+    name,
+    digest: "sha256:" + name,
+    hosted: false,
+  }));
+  await bench.route("**/api/bench/models", (r) => r.fulfill({ json: { ollama: true, operators: fake } }));
+  await bench.route("**/api/bench/operate", async (r) => {
+    const op = fake.find((o) => o.id === r.request().postDataJSON().id);
+    if (op.name === "fake-c") return r.fulfill({ status: 502, json: { error: "Stub model offline" } });
+    const actions = op.name === "fake-b" ? [{ line: 1, type: "repair", amount: 30, reason: "Stub repair" }] : [];
+    await r.fulfill({
+      json: {
+        actions,
+        model: { provider: "ollama", name: op.name, digest: op.digest },
+        version: "toronto-capital-3",
+        system: "stub",
+        promptDigest: "stub",
+      },
+    });
+  });
+  await bench.goto(base);
+  await bench.waitForSelector(ticks, { timeout: 30000 });
+  await bench.click("#benchmark");
+  assert.match(await bench.innerText("#benchmark-empty"), /No AI runs/);
+  assert.equal(await bench.locator("#benchmark-table tbody tr").count(), 3);
+  await bench.keyboard.press("Escape");
+  await bench.click("#newrun");
+  await bench.waitForFunction(() => !document.querySelector("#connection").textContent.startsWith("Looking"));
+  await bench.selectOption("#mode", "benchmark");
+  assert.ok(await bench.isDisabled("#start"));
+  for (const o of fake) await bench.check(`#models input[value="${o.id}"]`);
+  await bench.fill("#p-years", "3");
+  await bench.fill("#p-seed", "7");
+  assert.match(await bench.innerText("#estimate"), /Up to 9 model calls/);
+  await bench.click("#start");
+  await bench.waitForSelector("#benchmark-table", { timeout: 20000 });
+  assert.equal(await bench.locator('#benchmark-table tbody tr[data-ai="1"]').count(), 2);
+  assert.equal(await bench.locator('#benchmark-table tbody tr[data-ai="0"]').count(), 3);
+  assert.match(await bench.innerText("#benchmark-failures"), /fake-c stopped and has no result: Stub model offline/);
+  assert.match(await bench.innerText("#benchmark-summary"), /had the best AI score/);
+  assert.equal(await bench.locator("#benchmark-empty").count(), 0);
+  await bench.setViewportSize({ width: 390, height: 844 });
+  await bench.screenshot({ path: shots + "/benchphone.png" });
+  await bench.keyboard.press("Escape");
+  assert.match(await bench.innerText("#run"), /Local · fake-a · S7/);
+  assert.equal(await bench.locator(ticks).count(), 3);
+  await bench.close();
+
   // The model list never exposes hosted keys and is loopback-only.
   const models = await page.evaluate(async () => (await fetch("/api/bench/models")).json());
   assert.ok(Array.isArray(models.operators));
@@ -140,6 +195,7 @@ try {
   assert.equal(await page.locator("#ontario polyline[stroke-dasharray]").count(), 1);
   await page.click("#sources");
   assert.match(await page.innerText("[role=dialog]"), /not a verified alignment/);
+  assert.match(await page.innerText("[role=dialog]"), /They are not the time passengers lost/);
   await page.keyboard.press("Escape");
   await page.click("#overview");
   assert.deepEqual(errors, []);
