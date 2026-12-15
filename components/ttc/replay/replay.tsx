@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { BarChart3, Database, ListTree, Minus, Pause, Play, Plus, SkipBack, SkipForward } from "lucide-react";
+import { BarChart3, Database, ListTree, Minus, Pause, Play, Plus, SkipBack, SkipForward, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -11,18 +11,25 @@ import { Badge } from "@/components/ui/badge";
 import { LineChart } from "@/components/fabricui/chart";
 import { Scrubber, type ScrubberItem } from "@/components/fabricui/scrubber";
 import { version } from "@/lib/engine/simulator.js";
+import { summarize } from "@/lib/engine/summary.js";
 import { money, percent, stationName, stationXY, whole, type History, type Network } from "@/lib/ttc";
 import type { XY } from "@/lib/map-engine";
 import { NetworkLayer, type Dot } from "../network-layer";
 import { LineBadge } from "../line-badge";
 import { CapitalPlan, ProjectDetail, ProjectLayer, projectPoints } from "./projects";
 import { Report } from "./report";
-import { NewRun } from "./new-run";
+import { NewRun, type Failure } from "./new-run";
+import { BenchmarkSummary } from "./benchmark";
 import { DecisionTable } from "./decision-log";
 import { label, loadRuns, match, metrics, storageKey, title } from "./runs";
 import type { LogEntry, Run } from "./types";
 
-type Modal = { kind: "project"; id: string; stop?: number } | { kind: "report" } | { kind: "setup" } | null;
+type Modal =
+  | { kind: "project"; id: string; stop?: number }
+  | { kind: "report" }
+  | { kind: "setup" }
+  | { kind: "summary"; scenario: Run; failures?: Failure[] }
+  | null;
 
 export type ReplayHandle = { station: (k: string) => void; points: () => XY[] };
 
@@ -223,7 +230,8 @@ export function Replay({
   const events = f.lines.filter((l) => l.event);
   const rejected = f.log.filter((a) => a.status === "Rejected").length;
 
-  function complete(result: Run | null, cfg: Run["config"], agent: string) {
+  // Adds a run (and its matched baselines) to the list and saves it in this browser.
+  function save(result: Run | null, cfg: Run["config"], agent: string) {
     pair(cfg, version);
     let r = result;
     if (r) runs.push(r);
@@ -237,9 +245,23 @@ export function Replay({
       }
     }
     rerender();
+    return r;
+  }
+
+  function complete(result: Run | null, cfg: Run["config"], agent: string) {
+    const r = save(result, cfg, agent);
     setModal(null);
     choose(r);
     if (storageFull) setModal({ kind: "report" });
+  }
+
+  // After a model benchmark: replay the best-scoring run on that scenario, then show the summary page.
+  function benchmarked(cfg: Run["config"], failures: Failure[]) {
+    pair(cfg, version);
+    const same = runs.filter((x) => x.version === version && JSON.stringify(x.config) === JSON.stringify(cfg));
+    const best = summarize(same, (r: Run) => r.agent).find((r: { ai: boolean }) => r.ai)?.run ?? same[0];
+    choose(best);
+    setModal({ kind: "summary", scenario: best, failures });
   }
 
   return (
@@ -279,6 +301,17 @@ export function Replay({
         <Button variant="secondary" size="sm" className="glass" id="about" aria-label="Scores and methodology" onClick={() => setModal({ kind: "report" })}>
           <BarChart3 />
           <span className="hidden sm:inline">Scores</span>
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="glass"
+          id="benchmark"
+          aria-label="Benchmark summary"
+          onClick={() => setModal({ kind: "summary", scenario: current })}
+        >
+          <Trophy />
+          <span className="hidden sm:inline">Benchmark</span>
         </Button>
         <Button variant="secondary" size="sm" className="glass" id="network" onClick={() => onOpenData()}>
           <Database />
@@ -544,7 +577,13 @@ export function Replay({
       <Dialog open={!!modal} onOpenChange={(o) => !o && setModal(null)}>
         <DialogContent id="task" className="task-dialog sm:max-w-2xl" aria-describedby={undefined}>
           <DialogTitle className="sr-only">
-            {modal?.kind === "project" ? "Project detail" : modal?.kind === "setup" ? "New simulation" : "Simulation report"}
+            {modal?.kind === "project"
+              ? "Project detail"
+              : modal?.kind === "setup"
+                ? "New simulation"
+                : modal?.kind === "summary"
+                  ? "Benchmark summary"
+                  : "Simulation report"}
           </DialogTitle>
           <div id="instructions">
             {storageFull && modal?.kind === "report" && <p>Browser storage full. Export this session before leaving.</p>}
@@ -563,7 +602,27 @@ export function Replay({
                 }}
               />
             )}
-            {modal?.kind === "setup" && <NewRun net={net} hist={hist} initial={current.config} onComplete={complete} />}
+            {modal?.kind === "setup" && (
+              <NewRun
+                net={net}
+                hist={hist}
+                initial={current.config}
+                onComplete={complete}
+                onSaved={(r, cfg) => save(r, cfg, "ai")}
+                onBenchmark={benchmarked}
+              />
+            )}
+            {modal?.kind === "summary" && (
+              <BenchmarkSummary
+                runs={runs}
+                scenario={modal.scenario}
+                failures={modal.failures}
+                onOpen={(r) => {
+                  setModal(null);
+                  choose(r);
+                }}
+              />
+            )}
           </div>
         </DialogContent>
       </Dialog>
