@@ -36,8 +36,11 @@
   <a href="/">← Toronto simulator</a>
   <h1>What the operators manage</h1>
   <p>
-    Toronto capital model v2 is an illustrative planning exercise starting on
-    Lines 1 and 2. Each year from 2027, an operator sees the opening state,
+    Toronto capital model v3 (engine <code>toronto-capital-3</code>) is an
+    illustrative planning exercise starting on Lines 1 and 2. It adds a seeded
+    Ontario Line opening described below. Runs saved under
+    <code>toronto-capital-2</code> still replay exactly with that engine, which
+    has no Ontario Line. Each year from 2027, an operator sees the opening state,
     demand, incidents, constraints and funding. It requests actions, the
     simulator checks them in order, then records the resulting year. The user
     chooses 2–30 years. A seed fixes identical external events across operators.
@@ -239,6 +242,31 @@
     review. All three baselines are deterministic and use the same tools. The
     seed comparison for a model shows the matched reference baseline only.
   </p>
+  <h2>Ontario Line (external, approximate)</h2>
+  <p>
+    Metrolinx describes a 15.6 km line with 15 stations from Exhibition to Line
+    5 at Don Mills. The map draws hand-placed approximate station positions
+    joined by straight segments. Osgoode, Queen and Pape reuse their GTFS
+    positions. It is not GTFS, not an engineering alignment and not in service.
+  </p>
+  <p>
+    No source confirms a revenue-service date. Each run therefore draws an
+    opening year from 2031–2035 using its seed and a random stream separate from
+    the annual one. Every operator in a matched comparison sees the same year.
+    Observations include <code>ontario.status</code> and, from the opening year
+    only, <code>opened</code> and <code>relief</code>. The year is never shown
+    in advance. Operators cannot fund, build, delay or cancel the line.
+  </p>
+  <p>
+    After opening, Line 1 crowding relief ramps linearly over three years to
+    15%, the Metrolinx 2020 business case forecast for the 80 m refined design
+    at Bloor–Yonge in 2041 (table 4-5). The 22% figure for the 100 m concept is
+    not used. Relief r lowers Line 1 load to demand × (1 − r) ÷ capacity and
+    raises the Line 1 carried-rider cap to capacity ÷ (1 − r). Ridership
+    demand itself is unchanged. This forecast applies to the busiest hour at
+    one interchange in 2041, so applying it to an annual line aggregate is a
+    simplifying assumption.
+  </p>
   <h2>Operators and evaluation</h2>
   <p>
     The TTC baseline holds the timetable and requests $45M repairs per line
@@ -246,8 +274,14 @@
     above 90% nominal pressure, trims it below 68% when above 90% service,
     requests $70M if backlog exceeds $110M or there is a disruption and $50M
     otherwise, then requests one replacement from age 20 or two above 28, oldest
-    first. Local AI receives the same annual observations. Only public action
-    explanations are requested.
+    first. AI operators, either a local Ollama model or a hosted Anthropic,
+    OpenAI or Google model, receive the same system prompt, annual
+    observations, validation and seeded events. Hosted models are called from
+    the local server with keys that never reach the browser. Exports record the
+    provider, requested and reported model ID, Ollama digest where available, a
+    SHA-256 prompt digest and any settings the provider ignored, such as
+    temperature or seed. A failed call stops the run. It is never replaced by a
+    baseline. Only public action explanations are requested.
   </p>
   <p>
     Each ratio scores 0–100 after clipping and multiplying by 100. Scores are
