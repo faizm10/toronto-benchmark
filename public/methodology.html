@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Toronto subway simulation · Method</title>
+  <style>
+    body {
+      font: 16px/1.6 system-ui;
+      color: #162941;
+      max-width: 760px;
+      margin: 4vh auto;
+      padding: 0 22px 8vh;
+    }
+    h1,
+    h2 {
+      line-height: 1.15;
+      letter-spacing: -0.04em;
+      margin: 1.3em 0 0.5em;
+    }
+    a {
+      color: #175ab9;
+    }
+    li {
+      margin: 0.5em 0;
+    }
+    strong {
+      font-weight: 650;
+    }
+    footer {
+      border-top: 1px solid #ddd;
+      padding-top: 1.2em;
+    }
+  </style>
+  <a href="/">← Toronto simulator</a>
+  <h1>What the operators manage</h1>
+  <p>
+    Toronto capital model v2 is an illustrative planning exercise starting on
+    Lines 1 and 2. Each year from 2027, an operator sees the opening state,
+    demand, incidents, constraints and funding. It requests actions, the
+    simulator checks them in order, then records the resulting year. The user
+    chooses 2–30 years. A seed fixes identical external events across operators.
+    Each seed produces a possible scenario, with no probabilities attached to
+    real TTC outcomes.
+  </p>
+  <h2>What comes from the TTC</h2>
+  <ul>
+    <li>
+      <a
+        href="https://open.toronto.ca/dataset/merged-gtfs-ttc-routes-and-schedules/"
+        >Merged GTFS</a
+      >, 15 Dec 2026. The timetable contains 715 and 763 planned trips on a
+      Tuesday. Both directions and short turns count. The map uses the same
+      feed’s stops and shapes.
+    </li>
+    <li>
+      <a
+        href="https://cdn.ttc.ca/-/media/Project/TTC/DevProto/Documents/Home/Transparency-and-accountability/Subway-Ridership-20242025.pdf?rev=a6abbd4e64cf4a219784c11149638754"
+        >TTC Subway Ridership, p. 1</a
+      >, Sep 2024–Nov 2025. Initial typical weekday boardings are 643,211 and
+      437,107. Observed platform use includes travel to and from trains. Each
+      station’s simulated usage scales by its line’s modeled boardings divided
+      by starting boardings. The larger line value sets interchange dot size.
+      Neither platform totals nor boardings identify unique riders or station
+      pairs.
+    </li>
+    <li>
+      <a href="https://open.toronto.ca/dataset/ttc-subway-delay-data/"
+        >Historical delay logs</a
+      >, Jan–Oct 2026. YU and BD records including zeros yield 30,259 and 28,411
+      service minutes. Multiplying by 1.2 assumes constant monthly rates. No
+      passenger exposure is measured.
+    </li>
+    <li>
+      <a
+        href="https://www.toronto.ca/wp-content/uploads/2026/03/95c0-2026-Public-Book-TTC-V1.pdf#page=2"
+        >City 2026 budget, p. 2</a
+      >. $3,028M gross operating is TTC-wide. The simulation assumes a 22% share
+      for the two lines, allocated by scheduled trips. Funding, costs, fleet,
+      capacity and asset condition below are scenario choices. They are
+      independent of actual procurements, approved line budgets or Metrolinx
+      forecasts.
+    </li>
+  </ul>
+  <h2>Annual rules</h2>
+  <p>
+    Money is millions of constant Canadian dollars. At launch the model assumes
+    65 and 55 trainsets, mean ages of 12 and 25 years and $100M and $150M
+    outstanding work. Demand compounds by the chosen growth rate plus uniform
+    noise of ±2.5 percentage points per line. Each line has a 24% annual chance
+    of a synthetic disruption. A station is sampled by observed usage to
+    illustrate its location. The impact is line-wide.
+  </p>
+  <ol>
+    <li>
+      <strong>Service.</strong> Starting service is 100% of GTFS. One change of
+      ±5 points per line persists within 85–115%. Round up 56 or 48 reference
+      trainsets times the service fraction and check against fleet. Annual
+      operating cost equals allocated base cost × (0.4 + 0.6 × service
+      fraction).
+    </li>
+    <li>
+      <strong>Cash.</strong> Annual funds (default $900M) plus prior cash pay
+      for the existing timetable first. Any deficit carries forward. Service
+      savings can reduce it. Reject incremental spending above remaining funds.
+      Up to $150M surplus carries and the rest expires. Repair and renewal
+      spending are separate from operating costs. This operating envelope omits
+      fares, inflation, borrowing and interest.
+    </li>
+    <li>
+      <strong>Repairs.</strong> Spend integer $1–80M per line within opening
+      backlog. One dollar removes one dollar of work. New wear is (36 + 0.55 ×
+      fleet age) × service fraction × wear multiplier, plus 12 for a disruption.
+    </li>
+    <li>
+      <strong>Renewal.</strong> Order 1–3 replacements per line at $45M each.
+      Pay on approval. They arrive next year and reduce mean age by 30 years per
+      replacement divided by fleet size, floored at age zero. Fleets age one
+      year each step. Final-year orders remain pending. Each line permits one
+      approved action of each type per year.
+    </li>
+    <li>
+      <strong>Reliability.</strong> Modeled delay minutes equal annualized logs
+      × (uniform 0.85–1.15 plus 0.55 if disrupted) × (0.65 + 0.012 × age +
+      backlog / 650). Delivery fraction is 1 − 10 × delay minutes / (reference
+      trips × service fraction × 365 × 45), bounded to 70–100%. The 45-minute
+      trip and propagation factor 10 are assumptions. Delivered trips are
+      rounded planned trips times this fraction.
+    </li>
+    <li>
+      <strong>Demand and capacity.</strong> Capacity equals initial boardings ×
+      1.15 or 1.24 × delivered trips / reference trips. Weekday boardings are
+      the lower of capacity and demand × (0.7 + 0.3 × delivery fraction). Load
+      is demand divided by capacity. This aggregate pressure indicator cannot
+      describe peak trains or platforms.
+    </li>
+  </ol>
+  <h2>Capital decisions and geography</h2>
+  <p>
+    All project prices, capacities, coordinates outside GTFS, timing and demand
+    effects are sandbox assumptions. The non-AI Capital planner demonstrates
+    four predefined opportunities. A local model gets the same operating
+    accounts, ordered GTFS station IDs, coordinates, previous decisions, project
+    book and constraints. The model supplies its own corridors, names, expected
+    additional weekday trips and rationale. Each year it can issue up to 12
+    ordered requests. It sees resulting quotes and operating outcomes in the
+    next observation. A pre-commit revision invalidates its old quote.
+  </p>
+  <p>
+    Each plan uses 2–8 stops, up to 18 km, inside longitude −79.64 to −79.16 and
+    latitude 43.63 to 43.84. Distance uses a local approximation of 80 km per
+    longitude degree and 111 km per latitude degree. Each path must attach to a
+    GTFS station by ID. Adjacent stops must be 0.3–4 km apart. The sandbox
+    checks spacing, doubled-back paths, conflicts with new stations and
+    self-crossings. It accepts at most eight projects including rejected
+    proposals with usable IDs.
+  </p>
+  <ul>
+    <li>
+      New line — at least three stops, including a new stop. Extension — start
+      at a GTFS terminal and add stops.
+    </li>
+    <li>
+      Infill — place a stop between consecutive GTFS stations with under 8%
+      extra path length. Transfer — join two stations on distinct lines within
+      1.6 km.
+    </li>
+    <li>
+      The conceptual segments do not check water, terrain, rights of way,
+      zoning, existing works, legal approval or engineering feasibility. Only
+      additions can close, reopen or be retired. The two source lines remain in
+      place.
+    </li>
+  </ul>
+  <h2>Quotes, payments and delivery</h2>
+  <p>
+    Annual capital defaults to $500M and accumulates separately. An agent can
+    shift up to $150M a year into the operating account, competing with fleet
+    purchases and construction. The operating account also pays for ongoing core
+    and new services and maintenance. A quote costs nothing. Commitment requires
+    a previous year's quote and cash for the first instalment. It does not
+    reserve all future funds. Draws start the following year in project order
+    after tool calls. Annual draws round up to whole millions until the final
+    balance. Insufficient cash automatically pauses work. Cancellation preserves
+    sunk costs. Paused works require an explicit resume.
+  </p>
+  <ul>
+    <li>
+      New line or extension — $230M/km plus $120M per added stop, two years plus
+      one per started 3 km. Full service costs $6M/km plus $6M per added stop
+      annually. Dedicated trains equal ceiling(0.6 × km) + 1 at $45M each, paid
+      now and delivered the next year. Dedicated trains retire after 20 years.
+      Replacement orders are allowed one year before retirement. A shortfall
+      suspends dispatch until the fleet is restored and service reauthorized.
+    </li>
+    <li>
+      Infill costs $230M. Transfer costs $90M plus $80M/km. Both take two years
+      and assume spare host fleet capacity on the protected lines, with no
+      additional trains. Each costs $6M annually when fully active.
+    </li>
+    <li>
+      Works open at year end only after full payment. Trip credit requires a
+      separate dispatch at 50% or 100% and all required trains. Adding service
+      requires available operating funds. Service then persists. Each year new
+      assets accumulate backlog equal to 18% of full annual operating cost times
+      the wear setting, reduced to 45% of that wear when idle. Maintenance
+      reduces backlog dollar for dollar. Removing a closed route costs 5% of
+      build cost plus outstanding work, each rounded up. No salvage value.
+    </li>
+  </ul>
+  <h2>Synthetic demand and scoring</h2>
+  <p>
+    Each added rail stop has nominal potential of 13,500 daily journeys times
+    the lesser of 1 and its distance to the nearest source station divided by
+    1.2 km. Infill and transfer assumptions are 9,000 and 5,500 respectively.
+    Multiply by the scenario demand setting, a stable seeded location factor
+    between 0.75 and 1.25, and compounded growth since 2027. Different stopping
+    patterns can bypass interior new stops, dropping their demand and adding 4%
+    effective capacity per bypass. Anchors and endpoints stay in service.
+  </p>
+  <p>
+    New route reliability is 98% minus backlog divided by 20 times full annual
+    operating cost, floored at 55%. Capacity equals 1.25 times nominal
+    potential, adjusted for dispatch, stopping pattern and reliability.
+    Completed additional trips equal the lesser of capacity and synthetic demand
+    times reliability. No credit is given just for building. Core completed
+    trips are estimated as 85% of simulated boardings, a hypothetical conversion
+    for transfers. Additional trips are treated as incremental, with no path
+    assignment, substitution, competing catchments or congestion relief. These
+    assumptions can overstate benefits. No observed journey matrix or TTC
+    forecast is implied.
+  </p>
+  <p>
+    The report holds recorded actions fixed at 0.6×, 1× and 1.4× new demand with
+    no additional inference. This tests the sensitivity of the same investments.
+    Start another run with different assumptions to let the agent adapt. The
+    capital planner cancels projects below 55% of its expected demand at quote
+    review. All three baselines are deterministic and use the same tools. The
+    seed comparison for a model shows the matched reference baseline only.
+  </p>
+  <h2>Operators and evaluation</h2>
+  <p>
+    The TTC baseline holds the timetable and requests $45M repairs per line
+    annually. This approximates stable policy. The rule operator raises service
+    above 90% nominal pressure, trims it below 68% when above 90% service,
+    requests $70M if backlog exceeds $110M or there is a disruption and $50M
+    otherwise, then requests one replacement from age 20 or two above 28, oldest
+    first. Local AI receives the same annual observations. Only public action
+    explanations are requested.
+  </p>
+  <p>
+    Each ratio scores 0–100 after clipping and multiplying by 100. Scores are
+    averaged over years separately with no composite weights.
+  </p>
+  <ul>
+    <li>
+      Completed trips = estimated weekday journeys / (1.2 × 1,080,318 starting
+      boardings).
+    </li>
+    <li>Core service = delivered weekday train trips / 1,478.</li>
+    <li>Crowding = 1 / highest line load.</li>
+    <li>
+      Reliability = core delivery ratio weighted by starting boardings, blended
+      with active projects’ reliability weighted by nominal demand times
+      dispatch fraction.
+    </li>
+    <li>
+      Financial sustainability = 1 + min(0, closing cash) / annual funding.
+    </li>
+    <li>Maintenance = 1 − total backlog / $1,000M.</li>
+  </ul>
+  <p>
+    Changing the seed tests sensitivity to events. Changing growth, wear or
+    funding tests assumptions. A stronger model would need directional passenger
+    counts and transfers, actual headways, cancellations and train capacities,
+    fleet assignments and age distributions, failure histories, maintenance unit
+    costs and audited line-level budgets. This sandbox has no connection to
+    operations and cannot establish safe management.
+  </p>
+  <footer>
+    The
+    <a href="https://studio.getbasis.ai/research/subway-bench/explore"
+      >Basis explorer</a
+    >
+    and
+    <a href="https://studio.getbasis.ai/research/subway-bench/methodology"
+      >its methodology</a
+    >
+    inspired the replay and agent loop. Toronto uses its own aggregate equations
+    and independent scores. Results are not comparable with NYC.
+  </footer>
+</html>
