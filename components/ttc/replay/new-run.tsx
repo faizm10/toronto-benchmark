@@ -9,7 +9,16 @@ import { advance, defaults, observe, ranges, start, version } from "@/lib/engine
 import type { History, Network } from "@/lib/ttc";
 import type { Run } from "./types";
 
-type Operator = { id: string; provider: string; label: string; name: string; hosted: boolean; digest?: string };
+type Operator = {
+  id: string;
+  provider: string;
+  label: string;
+  name: string;
+  hosted: boolean;
+  digest?: string;
+  subscription?: boolean;
+  cli?: string;
+};
 
 // Runs one AI operator through every year. Throws on any failure: no non-AI fallback.
 export async function runModel(
@@ -40,6 +49,7 @@ export async function runModel(
       (result.model &&
         (result.model.digest !== payload.model.digest ||
           result.model.id !== payload.model.id ||
+          result.model.cli !== payload.model.cli ||
           result.promptDigest !== payload.promptDigest))
     )
       throw Error("Engine, prompt or model changed during this run");
@@ -48,8 +58,9 @@ export async function runModel(
     result.promptDigest = payload.promptDigest;
     advance(result, payload.actions, {
       model: payload.model,
-      temperature: 0.2,
-      seed: observation.year,
+      // Subscription CLIs cannot set temperature or seed; record that instead of a false value.
+      temperature: op.subscription ? null : 0.2,
+      seed: op.subscription ? null : observation.year,
       ...(payload.warnings?.length ? { warnings: payload.warnings } : {}),
       ...(payload.usage ? { usage: payload.usage } : {}),
     });
@@ -119,18 +130,25 @@ export function NewRun({
   const years = +values.years || 0;
   const picks = ops?.operators.filter((o) => chosen.includes(o.id)) ?? [];
   const billed = [...new Set(picks.filter((o) => o.hosted).map((o) => o.label))];
+  const plans = [...new Set(picks.filter((o) => o.subscription).map((o) => o.label))];
+  const planNote = (labels: string[]) =>
+    ` ${labels.join(" and ")} calls use your plan's usage limits through the CLI on this machine, not an API key. Long runs can hit those limits and stop.`;
   const benchEstimate =
     picks.length < 2
       ? "Pick at least 2 AI models. For one model, use One operator."
       : `Up to ${picks.length * years} model calls: ${picks.length} models × ${years} years, one call per model per year.` +
         (billed.length
           ? ` Hosted calls are billed to the API keys on this machine (${billed.join(", ")}; about 6k input and up to 1.6k output tokens each).`
-          : " Local only, no paid API.") +
+          : "") +
+        (plans.length ? planNote(plans) : "") +
+        (!billed.length && !plans.length ? " Local only, no paid API." : "") +
         " Models run one after another. Closing stops the benchmark and keeps finished runs.";
   const estimate = selected
     ? selected.hosted
       ? `Up to ${years} calls to ${selected.label}, one per year, billed to the API key on this machine (about 6k input and up to 1.6k output tokens each). Closing stops the run.`
-      : `Up to ${years} local calls · one per year. No paid API. Closing stops the run.`
+      : selected.subscription
+        ? `Up to ${years} calls, one per year, through the ${selected.cli} tool.` + planNote([selected.label]) + " Closing stops the run."
+        : `Up to ${years} local calls · one per year. No paid API. Closing stops the run.`
     : "0 model calls · deterministic baseline";
 
   async function startRun(e: React.FormEvent) {
@@ -176,7 +194,8 @@ export function NewRun({
     onBenchmark(cfg, failures);
   }
 
-  const local = ops?.operators.filter((o) => !o.hosted) ?? [];
+  const local = ops?.operators.filter((o) => o.provider === "ollama") ?? [];
+  const plan = ops?.operators.filter((o) => o.subscription) ?? [];
   const hosted = ops?.operators.filter((o) => o.hosted) ?? [];
   return (
     <form ref={form} onSubmit={startRun} className="prose-ttc space-y-3">
@@ -212,7 +231,7 @@ export function NewRun({
                   setChosen(e.target.checked ? [...chosen, o.id] : chosen.filter((x) => x !== o.id))
                 }
               />
-              {o.name} · {o.hosted ? o.label + " · hosted" : "local AI"}
+              {o.name} · {o.hosted ? o.label + " · hosted" : o.subscription ? o.label : "local AI"}
             </label>
           ))}
         </fieldset>
@@ -236,6 +255,18 @@ export function NewRun({
                 ))}
               </NativeSelectOptGroup>
             )}
+            {["Claude subscription", "ChatGPT subscription"].map((p) => {
+              const list = plan.filter((o) => o.label === p);
+              return list.length ? (
+                <NativeSelectOptGroup key={p} label={p + " · your plan"}>
+                  {list.map((o) => (
+                    <NativeSelectOption key={o.id} value={o.id}>
+                      {o.name} · {p}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelectOptGroup>
+              ) : null;
+            })}
             {["Anthropic", "OpenAI", "Google"].map((p) => {
               const list = hosted.filter((o) => o.label === p);
               return list.length ? (
@@ -278,6 +309,9 @@ export function NewRun({
                 ops!.ollama
                   ? `Local Ollama · ${local.length} model${local.length === 1 ? "" : "s"}.`
                   : "Ollama not running.",
+                plan.length
+                  ? `Subscriptions · ${[...new Set(plan.map((o) => o.label))].join(", ")} (CLI found).`
+                  : "No subscription CLI found (claude, codex).",
                 hosted.length
                   ? `Hosted · ${[...new Set(hosted.map((o) => o.label))].join(", ")}.`
                   : "No hosted provider keys set (ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_GENERATIVE_AI_API_KEY in .env.local).",
@@ -286,7 +320,11 @@ export function NewRun({
       </p>
       <p
         id="estimate"
-        className={(mode === "benchmark" ? billed.length : selected?.hosted) ? "estimate warn" : "estimate"}
+        className={
+          (mode === "benchmark" ? billed.length || plans.length : selected?.hosted || selected?.subscription)
+            ? "estimate warn"
+            : "estimate"
+        }
       >
         {mode === "benchmark" ? benchEstimate : estimate}
       </p>

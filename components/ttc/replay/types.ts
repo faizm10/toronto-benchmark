@@ -66,7 +66,7 @@ export type Frame = {
   capital: number;
   metadata: any;
 };
-export type ModelIdentity = { provider?: string; name: string; id?: string; digest?: string | null };
+export type ModelIdentity = { provider?: string; name: string; id?: string; digest?: string | null; cli?: string };
 export type Run = {
   version: string;
   config: Record<string, number> & { seed: number; years: number };

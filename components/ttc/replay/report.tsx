@@ -80,6 +80,7 @@ export function Report({
         <div className="identity">
           <b>Decisions by</b> {current.model.provider ?? "ollama"} · {current.model.name}
           {current.model.id && current.model.id !== current.model.name ? ` (reported ${current.model.id})` : ""}
+          {current.model.cli ? ` · via ${current.model.cli}, your plan, no API key` : ""}
           <br />
           {current.model.digest ? <>Model digest {current.model.digest.slice(0, 16)}… · </> : null}
           {current.promptDigest ? <>Prompt digest {current.promptDigest.slice(0, 16)}…</> : "Prompt digest not recorded"}
