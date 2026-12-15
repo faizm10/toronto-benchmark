@@ -111,7 +111,10 @@ export function Report({
           ))}
         </TableBody>
       </Table>
-      <p>Each score is 100 times the following ratio, clipped to 0–100. Years count equally. No combined ranking.</p>
+      <p>
+        Each score is 100 times the following ratio, clipped to 0–100. Years count equally. The engine has no combined
+        ranking. The benchmark summary ranks runs by the plain average of these six scores.
+      </p>
       <ul>
         <li>Completed trips = synthetic weekday journeys / 1,296,382 (120% of core reference boardings).</li>
         <li>Service = delivered weekday trips / 1,478 GTFS trips.</li>
