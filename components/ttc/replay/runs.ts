@@ -35,7 +35,7 @@ const providerNames: Record<string, string> = {
 
 export const label = (r: Run) =>
   (policies as Record<string, string>)[r.agent] ||
-  (r.model ? (providerNames[r.model.provider ?? "ollama"] ?? r.model.provider) + " · " + r.model.name : "AI operator");
+  (r.model ? (providerNames[r.model.provider ?? "ollama"] ?? r.model.provider) + " · " + r.model.name + (r.model.effort ? " · effort " + r.model.effort : "") : "AI operator");
 export const match = (a: Run, b: Run) =>
   JSON.stringify(a.config) === JSON.stringify(b.config) && a.version === b.version;
 export const legacyTag = (r: Run) => (r.version === version ? "" : " · " + r.version.replace("toronto-capital-", "v"));
