@@ -69,6 +69,7 @@ These are installed by `npm ci` and are not stored in the repository. Each keeps
 | next, react, react-dom, radix-ui, cmdk, next-themes, tailwindcss | MIT | App framework and UI |
 | ai, @ai-sdk/anthropic, @ai-sdk/openai, @ai-sdk/google | Apache-2.0 | Hosted model calls, server only |
 | maplibre-gl | BSD-3-Clause | Default basemap renderer |
+| leaflet | BSD-2-Clause | Fallback map, with OpenStreetMap tiles, when WebGL or the first map load fails |
 | mapbox-gl | Mapbox Terms of Service (not open source) | Loaded only when `NEXT_PUBLIC_MAPBOX_TOKEN` is set. Its use is governed by the [Mapbox terms](https://www.mapbox.com/legal/tos). Without a token the app uses MapLibre. |
 | @fontsource-variable/geist | OFL-1.1 | Geist typeface |
 | lucide-react | ISC | Icons |
@@ -77,7 +78,7 @@ These are installed by `npm ci` and are not stored in the repository. Each keeps
 
 ## Services and data
 
-- **Basemap:** [OpenFreeMap](https://openfreemap.org) tiles with data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). The map shows the required attribution.
+- **Basemap:** [OpenFreeMap](https://openfreemap.org) tiles with data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). The Leaflet fallback uses OpenStreetMap's standard tiles. The map shows the required attribution.
 - **TTC, City of Toronto and Ontario data:** see [License and data](README.md#license-and-data).
 
 ## Acknowledgements
