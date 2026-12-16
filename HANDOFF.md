@@ -52,7 +52,7 @@ The older `replays/toronto-seed42.json` belongs to the earlier fixed-network mod
 ## Context that does not travel with a clone
 
 - Browser runs live in origin-specific local storage. Export runs before changing browser, port or computer. A Git clone carries only committed examples. The JSON check above is a programmatic replay, not a UI import.
-- Raw official downloads are ignored. For source changes obtain the original bundle, extract into `raw/`, read its inventory and budget index, verify checksums and follow [README.md](README.md). Never infer missing OD flows, actual train trajectories or line-specific spending.
+- Raw official downloads are ignored. For source changes obtain the original bundle, extract into `raw/`, read its inventory and budget index, verify checksums and follow [docs/data.md](docs/data.md). Never infer missing OD flows, actual train trajectories or line-specific spending.
 - The map uses a restricted public `MAPBOX_PUBLIC_TOKEN` when configured. MapLibre with OpenFreeMap and a Leaflet fallback use the same GTFS overlay. Tiles need network access.
 - Local Ollama installations and model weights are machine-specific. Hosted providers need keys in an ignored `.env.local` (see `.env.example`) and bill that account. The adapter has stub (Ollama) and mock-model (hosted) tests. A new live model run requires explicit initiation in **New run**. Check provider, model identity, digest or reported model ID and prompt digest before making claims about real AI performance.
 
