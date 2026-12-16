@@ -199,8 +199,8 @@ export function Report({
           Simulator formulas & limits ↗
         </a>{" "}
         · <a href="/?history=1">Historical review challenge ↗</a> ·{" "}
-        <a href="/reports/opus-5-5-low.html" target="_blank">
-          Example run report · Opus 5.5 ↗
+        <a href="/reports/index.html" target="_blank">
+          Model run reports ↗
         </a>
       </p>
       <Button variant="outline" id="citations" onClick={onSources}>
