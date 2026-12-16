@@ -1,0 +1,33 @@
+name: Feature request
+description: Suggest an improvement to the simulator, replay, data or reports.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Engine or scoring
+        - Replay or map UI
+        - AI operators
+        - Data and sources
+        - Reports and docs
+        - Other
+  - type: checkboxes
+    id: honesty
+    attributes:
+      label: Checks
+      options:
+        - label: This keeps sources, forecasts and simulator outputs separately labelled, and doesn't give one operator information the others don't get.
