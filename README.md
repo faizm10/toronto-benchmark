@@ -1,5 +1,21 @@
 # TTC Subway Benchmark
 
+[![CI](https://github.com/faizm10/toronto-benchmark/actions/workflows/ci.yml/badge.svg)](https://github.com/faizm10/toronto-benchmark/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+A map-first simulator of Toronto's subway, Lines 1 and 2, built on TTC open data. An operator makes one decision a year, from 2027 to 2056, about service, repairs, trains and new lines. The operator can be one of three built-in non-AI policies or an AI model: local (Ollama), hosted (Anthropic, OpenAI, Google) or through your own Claude or ChatGPT plan. Every operator gets the same observations, funding rules and seeded shocks, so runs can be replayed and compared. See the [model run reports](public/reports/index.html) for examples.
+
+The results are simulator outputs for an illustrative planning exercise. They are not forecasts and are not affiliated with or endorsed by the TTC, the City of Toronto, Metrolinx or the Province of Ontario.
+
+## Quick start
+
+```sh
+npm ci
+npm run dev   # http://127.0.0.1:3000
+npm test      # engine and provider tests, no model or credentials needed
+```
+
+Use Node 22.12 or later. The app runs without API keys, a model or the original source archive. To contribute, read [CONTRIBUTING.md](CONTRIBUTING.md). To report a vulnerability, see [SECURITY.md](SECURITY.md).
+
 For other agents, start with the [portable handoff](HANDOFF.md), [coding guide](AGENTS.md) or [simulated operator brief](OPERATOR.md).
 
 ## Operations replay
@@ -87,22 +103,22 @@ Without a public key, MapLibre displays OpenFreeMap. With unavailable WebGL or a
 
 | Measure | Line 1 · Yonge–University | Line 2 · Bloor–Danforth | Source and period |
 |---|---:|---:|---|
-| Typical weekday boardings | 643,211 | 437,107 | [TTC ridership p. 1](raw/gtfs-ridership/Subway-Ridership-20242025.pdf), Sep 2024–Nov 2025 |
-| Scheduled trips | 715 | 763 | [Merged GTFS](raw/gtfs-ridership/completegtfs.zip), Tue 15 Dec 2026 |
-| Logged incidents | 12,606 | 10,953 | [TTC delay CSV](raw/delays/ttc-subway-delay-data-since-2025.csv), Jan–Oct 2026 |
+| Typical weekday boardings | 643,211 | 437,107 | [TTC ridership p. 1](https://cdn.ttc.ca/-/media/Project/TTC/DevProto/Documents/Home/Transparency-and-accountability/Subway-Ridership-20242025.pdf?rev=a6abbd4e64cf4a219784c11149638754), Sep 2024–Nov 2025 |
+| Scheduled trips | 715 | 763 | [Merged GTFS](https://open.toronto.ca/dataset/merged-gtfs-ttc-routes-and-schedules/), Tue 15 Dec 2026 |
+| Logged incidents | 12,606 | 10,953 | [TTC delay CSV](https://open.toronto.ca/dataset/ttc-subway-delay-data/), Jan–Oct 2026 |
 | Zero-minute rows | 8,252 | 7,454 | Same CSV, Jan–Oct 2026 |
 | Service delay minutes | 30,259 | 28,411 | Same CSV, Jan–Oct 2026 |
-| Train orders and options | 25 growth | 55 replacement | [April update pp. 4, 13–14](raw/budgets/2026-April-TTC-Major-Projects-Update.pdf), 30 Apr 2026 |
+| Train orders and options | 25 growth | 55 replacement | [April update pp. 4, 13–14](https://www.toronto.ca/legdocs/mmis/2026/ttc/bgrd/backgroundfile-287291.pdf), 30 Apr 2026 |
 
-Line 1 had more weekday boardings in the survey period. Line 2 had more scheduled trips on the selected day. The periods differ, so dividing these numbers would misstate loads. Compared with Jan–Oct 2025, both lines logged more incidents in Jan–Oct 2026. Line 1 delay minutes fell by 2,899 and Line 2 rose by 6,068 under the same line filter ([TTC CSV](raw/delays/ttc-subway-delay-data-since-2025.csv)). Changes in reporting, exposure and operations could affect the comparison.
+Line 1 had more weekday boardings in the survey period. Line 2 had more scheduled trips on the selected day. The periods differ, so dividing these numbers would misstate loads. Compared with Jan–Oct 2025, both lines logged more incidents in Jan–Oct 2026. Line 1 delay minutes fell by 2,899 and Line 2 rose by 6,068 under the same line filter ([TTC CSV](https://open.toronto.ca/dataset/ttc-subway-delay-data/)). Changes in reporting, exposure and operations could affect the comparison.
 
-Line 1 growth lacked full funding at the April update. The [budget index](raw/budgets/README-Source-Index.md) identifies approved cash flows, longer-term unfunded needs and later actuals and forecasts. No complete per-line operating or maintenance allocation was available.
+Line 1 growth lacked full funding at the April update. The budget sources ([2026 TTC budget](https://www.toronto.ca/wp-content/uploads/2026/03/95c0-2026-Public-Book-TTC-V1.pdf#page=2), [capital needs](https://www.toronto.ca/legdocs/mmis/2026/bu/bgrd/backgroundfile-261512.pdf#page=9), [Q3 report](https://www.toronto.ca/legdocs/mmis/2027/ex/bgrd/backgroundfile-291040.pdf#page=83)) identify approved cash flows, longer-term unfunded needs and later actuals and forecasts. No complete per-line operating or maintenance allocation was available.
 
-At Bloor–Yonge the [Metrolinx business case, printed p. 77](raw/ontario-line/Ontario-Line-PDBC-2020.pdf#page=90) estimates either 15% or 22% less busiest-hour crowding in 2041 versus its future base case. These are separate designs. [Ontario Builds, 14 Sep 2026](raw/ontario-line/Ontario-Builds-projects-2026-09-14.csv) gives no target completion date. Revenue service remains uncertain. The Ontario Line drawn in the app uses approximate hand-placed station positions, not a verified alignment (see [Ontario Line](#ontario-line)).
+At Bloor–Yonge the [Metrolinx business case, printed p. 77](https://assets.metrolinx.com/image/upload/v1663237577/Documents/Metrolinx/2020-12-08-Ontario-Line-PDBC-Public-Final.pdf#page=90) estimates either 15% or 22% less busiest-hour crowding in 2041 versus its future base case. These are separate designs. [Ontario Builds, 14 Sep 2026](https://data.ontario.ca/dataset/aefd72d3-f67c-44ed-b017-b74e7ecd9258/resource/35dc5416-2b86-4a79-b3e6-acbfe004c81a/download/ontbuilds-all-20260914.csv) gives no target completion date. Revenue service remains uncertain. The Ontario Line drawn in the app uses approximate hand-placed station positions, not a verified alignment (see [Ontario Line](#ontario-line)).
 
 ## Reproduce the data
 
-The extracted originals are preserved in ignored `raw/`. Keep the original archive separate. For a fresh checkout, extract Toronto-TTC-Benchmark-Official-Sources.zip directly into `raw/` so [INVENTORY.md](raw/INVENTORY.md) is at its root. Use Python 3.11+.
+The extracted originals are preserved in the git-ignored `raw/` folder, and the source archive is not published in this repository. The checked-in JSON in `public/data/` is enough to run the app and tests. To rebuild it, download the originals from the public URLs in [sources.tsx](components/ttc/sources.tsx). `build.py` expects the archive layout, so a full rebuild currently needs the archive. Keep the original archive separate. For a fresh checkout, extract Toronto-TTC-Benchmark-Official-Sources.zip directly into `raw/` so `raw/INVENTORY.md` is at its root. Use Python 3.11+.
 
 ```sh
 (cd raw && shasum -a 256 -c SHA256SUMS.txt)
@@ -117,5 +133,16 @@ python3 -m venv .venv
 
 - [network.json](public/data/network.json) is keyed by route ID. `trips` counts scheduled trip IDs after calendar and exception filtering. Feed validity is 1 Nov–19 Dec 2026 despite later calendar dates. The second feed starts 20 Dec. `shape` is the most frequent shape among trips with the most calls, ties by feed order. `path` preserves ordered GTFS longitude and latitude pairs. Each station’s `xy` averages distinct stop coordinates by line and normalized parent name, falling back to platform name. `departures`, `first` and `last` use nonfinal pickup-eligible calls across directions in Toronto service time, including hours beyond 24.
 - `boardings` counts typical weekday line boardings. Station `usage` is typical weekday travel both to and from platforms. The 69 records represent 66 distinct station names. At interchanges the larger visible line value sets the marker, with both values available separately. No station pairs or unique-customer totals can be recovered. Estimation would need surveys or anonymized trip chains reconciled to time-specific entries, exits, transfer counts and directional loads, with uncertainty checks.
-- [incidents.json](public/data/incidents.json) uses year → line → normalized station key under `stations`. The original [2014–24 workbooks and 2025–26 CSV](raw/delays/) cover 1 Jan 2014–31 Oct 2026. Every year uses Jan–Oct inclusive. `count` includes every trimmed uppercase YU or BD row, `zero` counts zero-minute rows and `minutes` sums Min Delay. `unknown` counts codes absent from both dictionaries. `excluded` counts all other line values, including ambiguous, blank and unrelated records. `unlocated` counts included rows lacking a confident station match. Missing keys indicate no matched rows. The script includes the complete alias list. There is no fuzzy match or redistribution.
+- [incidents.json](public/data/incidents.json) uses year → line → normalized station key under `stations`. The original [2014–24 workbooks and 2025–26 CSV](https://open.toronto.ca/dataset/ttc-subway-delay-data/) cover 1 Jan 2014–31 Oct 2026. Every year uses Jan–Oct inclusive. `count` includes every trimmed uppercase YU or BD row, `zero` counts zero-minute rows and `minutes` sums Min Delay. `unknown` counts codes absent from both dictionaries. `excluded` counts all other line values, including ambiguous, blank and unrelated records. `unlocated` counts included rows lacking a confident station match. Missing keys indicate no matched rows. The script includes the complete alias list. There is no fuzzy match or redistribution.
 - Incidents are historical log entries. They may repeat events or miss disruptions. Actual arrival, cancellation, occupancy and exposure data would be needed to quantify reliability or passenger time lost. Station openings, closures, renaming and pandemic conditions also affect comparisons.
+
+## License and data
+
+The code is released under the [MIT License](LICENSE). Vendored and third-party components keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+The data is not covered by the MIT License:
+
+- `public/data/` is derived from TTC and City of Toronto open data (Merged GTFS and the TTC subway delay data). Contains information licensed under the [Open Government Licence – Toronto](https://open.toronto.ca/open-data-licence/).
+- Ontario Builds project data contains information licensed under the [Open Government Licence – Ontario](https://www.ontario.ca/page/open-government-licence-ontario).
+- Figures quoted from TTC, City of Toronto and Metrolinx reports (ridership, budgets, the Ontario Line business case) are cited with links. The documents themselves are not redistributed and remain the property of their owners.
+- Map tiles and basemap data come from OpenFreeMap and OpenStreetMap contributors ([ODbL](https://www.openstreetmap.org/copyright)), or from Mapbox if you set your own token.
