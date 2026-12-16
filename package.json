@@ -1,6 +1,7 @@
 {
   "name": "toronto-benchmark",
   "version": "1.0.0",
+  "private": true,
   "description": "Map-first replay benchmark of annual decisions for a simulated Toronto subway",
   "scripts": {
     "dev": "next dev -H 127.0.0.1",
@@ -14,8 +15,11 @@
     "url": "git+https://github.com/faizm10/toronto-benchmark.git"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Faiz Mustansar (https://github.com/faizm10)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
   "type": "module",
   "bugs": {
     "url": "https://github.com/faizm10/toronto-benchmark/issues"
