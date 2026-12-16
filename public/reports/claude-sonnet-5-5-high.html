@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Toronto subway simulation · Claude Sonnet 5.5 (effort high) run report</title>
+  <style>
+    body {
+      font: 16px/1.6 system-ui;
+      color: #162941;
+      max-width: 860px;
+      margin: 4vh auto;
+      padding: 0 22px 8vh;
+    }
+    h1,
+    h2 {
+      line-height: 1.15;
+      letter-spacing: -0.04em;
+      margin: 1.3em 0 0.5em;
+    }
+    a {
+      color: #175ab9;
+    }
+    li {
+      margin: 0.5em 0;
+    }
+    strong {
+      font-weight: 650;
+    }
+    video {
+      width: 100%;
+      border-radius: 10px;
+      background: #0c0e14;
+      display: block;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-variant-numeric: tabular-nums;
+    }
+    th,
+    td {
+      padding: 6px 10px;
+      border-bottom: 1px solid #e3e7ee;
+      text-align: right;
+    }
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+    tr.me td {
+      color: #175ab9;
+      font-weight: 650;
+    }
+    .muted {
+      color: #5a6b82;
+      font-size: 14px;
+    }
+    footer {
+      border-top: 1px solid #ddd;
+      padding-top: 1.2em;
+      margin-top: 2em;
+    }
+  </style>
+  <a href="/">← Toronto simulator</a> · <a href="index.html">All run reports</a> · <a href="/methodology.html">Method</a>
+  <h1>Claude Sonnet 5.5 at high effort runs the subway</h1>
+  <p class="muted">
+    Engine <code>toronto-capital-3</code> · seed 42 · 30 years (2027–2056) · default funding and growth · run on
+    16 Dec 2026 through the Claude Code CLI 2.1.330 with <code>--effort high</code> (Claude plan, no API key) ·
+    prompt digest <code>6de77515165e…</code>
+  </p>
+
+  <video controls playsinline preload="metadata" poster="claude-sonnet-5-5-high-poster.jpg">
+    <source src="claude-sonnet-5-5-high-demo.mp4" type="video/mp4" />
+    Your browser cannot play this video. <a href="claude-sonnet-5-5-high-demo.mp4">Download the MP4</a>.
+  </video>
+  <p class="muted">
+    40-second walkthrough of the replay. Captions are taken from the exported run. The recording is silent.
+  </p>
+
+  <h2>Result</h2>
+  <p>
+    Sonnet came <strong>first of six</strong>. It is the only operator, AI or not, to score above the non-AI Rule
+    operator, which it beat by 0.4. It finished ahead of <a href="opus-5-5-low.html">Claude Opus 5.5 at low
+    effort</a> (by 0.6) and <a href="gpt-6-2-sol-medium.html">GPT-6.2-Sol at medium effort</a> (by 1.2). Every
+    operator saw the same seeded shocks, funding and Ontario Line opening year.
+  </p>
+  <div style="overflow-x:auto">
+  <table>
+    <tr><th>Operator</th><th>Overall</th><th>Trips</th><th>Service</th><th>Crowding</th><th>Reliability</th><th>Finance</th><th>Maintenance</th></tr>
+    <tr class="me"><td>Claude Sonnet 5.5 · effort high</td><td>93.5</td><td>87.4</td><td>99.2</td><td>91.6</td><td>97.0</td><td>100</td><td>85.6</td></tr>
+    <tr><td>Rule operator (non-AI)</td><td>93.1</td><td>84.0</td><td>99.4</td><td>99.5</td><td>96.6</td><td>100</td><td>79.4</td></tr>
+    <tr><td><a href="opus-5-5-low.html">Claude Opus 5.5 · effort low</a></td><td>92.9</td><td>86.4</td><td>98.8</td><td>89.9</td><td>97.0</td><td>100</td><td>85.4</td></tr>
+    <tr><td><a href="gpt-6-2-sol-medium.html">GPT-6.2-Sol · effort medium</a></td><td>92.3</td><td>89.7</td><td>99.9</td><td>83.3</td><td>97.0</td><td>100</td><td>84.2</td></tr>
+    <tr><td>Capital planner (non-AI)</td><td>91.0</td><td>88.3</td><td>99.4</td><td>83.9</td><td>96.6</td><td>100</td><td>77.6</td></tr>
+    <tr><td>TTC baseline (non-AI)</td><td>85.5</td><td>81.3</td><td>95.2</td><td>95.4</td><td>95.2</td><td>100</td><td>45.8</td></tr>
+  </table>
+  </div>
+  <p class="muted">Mean scores out of 100 across all 30 years. Overall is the plain average of the six scores, the same figure the in-app benchmark summary uses.</p>
+
+  <h2>What happened</h2>
+  <ul>
+    <li>
+      <strong>2027–2029 · A cautious start.</strong> For two years Sonnet only moved capital into operations, ran
+      large repairs (the $80M maximum on both lines in 2027) and ordered new trains. In 2029 it proposed its first project,
+      Kennedy North East, which extends Line 2 past Kennedy. It committed in 2030. The extension opened in 2034
+      for $973M and got full service in 2035. Line 1 service went to 105% in 2034 and 110% in 2035.
+    </li>
+    <li>
+      <strong>2036–2048 · Steady expansion.</strong> It added one project at a time: Kipling West (Line 2,
+      opened 2040), Finch North (Line 1, opened 2044), VMC North (Line 1, opened 2045) and a Warden–Kennedy
+      infill station (opened 2047). It cited results when deciding. Proposing Finch North in 2038, it noted
+      “E1 delivered well above its forecast.” Line 1 service reached 115% in 2043.
+    </li>
+    <li>
+      <strong>2047–2053 · Sheppard East.</strong> Its last project was a new line east from Sheppard–Yonge. It
+      opened in 2052 for $1.19B, with full service in 2053. That made six projects for $5.8B in capital.
+    </li>
+    <li>
+      <strong>Maintenance was its strongest area.</strong> It scored 85.6, the best of all six operators,
+      against 45.8 for the TTC baseline.
+    </li>
+    <li>
+      <strong>Crowding was its weakest area, but less so than the other AI operators.</strong> By 2056 VMC North
+      ran at about 141% of capacity. Its crowding score of 91.6 is the best of the three AI operators, but below
+      the Rule operator (99.5) and the TTC baseline (95.4). Cash fell close to $0 from the late 2040s onward but
+      never went negative, so finance stayed at 100.
+    </li>
+    <li>
+      <strong>22 rejected requests.</strong> 10 were maintenance requests exactly $1M above the allowed amount.
+      5 were repairs larger than the opening backlog. 3 asked for a service level (105% or 115%) instead of a
+      ±5 change. 3 train orders exceeded the money left in 2050 and 2055, and 1 maintenance request ran out of
+      repair funds.
+    </li>
+    <li>
+      <strong>Cost.</strong> 30 calls, one per year, with no failures. Each took about 15 seconds and averaged
+      5.8k input and 1.9k output tokens.
+    </li>
+  </ul>
+
+  <h2>Read with care</h2>
+  <ul>
+    <li>
+      This is one run on one seed. The Claude CLI cannot set temperature or seed, so a rerun may score
+      differently. A 0.4-point lead over the Rule operator is small.
+    </li>
+    <li>
+      The models ran at different effort levels (Sonnet high, Opus low, GPT medium). Sonnet's lead over Opus may
+      come from the higher effort rather than the model.
+    </li>
+    <li>
+      Subscription runs are labelled separately from API runs of the same model. The effort level is saved
+      with the run (<code>TTC_CLAUDE_CODE_EFFORT</code>).
+    </li>
+    <li>
+      Scores are simulator outputs, not forecasts of TTC performance. Extension and infill geometry is
+      conceptual. The Ontario Line is approximate, hand-placed geometry, not GTFS or a verified alignment.
+    </li>
+  </ul>
+
+  <footer>
+    The full export (both runs, every request, rationale, rejection reason and price) is
+    <code>replays/claude-sonnet-5-5-high-seed42.json</code> in the repository. For formulas and limits, see the
+    <a href="/methodology.html">methodology</a>.
+  </footer>
+</html>
