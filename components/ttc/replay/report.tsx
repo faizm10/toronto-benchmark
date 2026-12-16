@@ -198,7 +198,10 @@ export function Report({
         <a href="/methodology.html" target="_blank">
           Simulator formulas & limits ↗
         </a>{" "}
-        · <a href="/?history=1">Historical review challenge ↗</a>
+        · <a href="/?history=1">Historical review challenge ↗</a> ·{" "}
+        <a href="/reports/opus-5-5-low.html" target="_blank">
+          Example run report · Opus 5.5 ↗
+        </a>
       </p>
       <Button variant="outline" id="citations" onClick={onSources}>
         TTC sources & methodology ↗
