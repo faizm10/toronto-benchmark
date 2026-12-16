@@ -19,7 +19,7 @@ For a portable brief and reproducible example, read [HANDOFF.md](HANDOFF.md). Fo
 | Simulation timeline and projects | `components/ttc/replay/replay.tsx`, `projects.tsx`, `runs.ts` | Fabric Kit `Scrubber`, `LineChart`, `DataTable`, `check.mjs` |
 | Model inference (Ollama and hosted providers) | `lib/server/operator.js`, `lib/server/guard.ts`, `app/api/bench/*` | `lib/server/providers.test.js`, `new-run.tsx` identity checks, `.env.example` |
 | Historical review challenge | `lib/engine/bench.js`, `components/ttc/history/explorer.tsx`, `lib/server/runner.js` | `lib/engine/public-run.json`, `/?history=1` |
-| Official input processing | `build.py`, `requirements.txt` | `public/data/`, `components/ttc/sources.tsx`, README data dictionary |
+| Official input processing | `build.py`, `requirements.txt` | `public/data/`, `components/ttc/sources.tsx`, data dictionary in `docs/data.md` |
 | UI primitives | `components/ui/*` (shadcn), `components/fabricui/*` + `lib/fabricui/*` (Fabric Kit) | `components.json`, `app/globals.css` |
 
 ## Preserve these properties
@@ -33,7 +33,7 @@ For a portable brief and reproducible example, read [HANDOFF.md](HANDOFF.md). Fo
 
 ## Verification and handoff
 
-Run `npm test` and `npm run build`. For browser changes, run `npm run test:browser` with local Chrome and `npm run dev` running. Set `URL` if the server is outside the default http://127.0.0.1:3000. `next.config.ts` disables Next's automatic AGENTS.md rewriting, so keep this file hand-maintained. Check desktop and phone layouts, timeline controls, station and project clicks, matching comparators and exports. See the README for source rebuild instructions.
+Run `npm test` and `npm run build`. For browser changes, run `npm run test:browser` with local Chrome and `npm run dev` running. Set `URL` if the server is outside the default http://127.0.0.1:3000. `next.config.ts` disables Next's automatic AGENTS.md rewriting, so keep this file hand-maintained. Check desktop and phone layouts, timeline controls, station and project clicks, matching comparators and exports. See [docs/data.md](docs/data.md) for source rebuild instructions and [docs/guide.md](docs/guide.md) for feature details.
 
 Report the behavior changed, tests actually run, assumptions and remaining gaps. Follow the current task’s Git instructions and avoid publishing without authorization.
 
