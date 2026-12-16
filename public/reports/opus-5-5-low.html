@@ -78,62 +78,21 @@
 
   <h2>Result</h2>
   <p>
-    Opus came <strong>second of four</strong>. It finished 0.2 points behind the non-AI Rule operator and ahead of
-    the scripted Capital planner and the TTC baseline. Every operator saw the same seeded shocks, funding and
+    Opus came <strong>third of six</strong>. It finished behind <a href="claude-sonnet-5-5-high.html">Claude Sonnet 5.5
+    at high effort</a> (by 0.6) and the non-AI Rule operator (by 0.2), and ahead of
+    <a href="gpt-6-2-sol-medium.html">GPT-6.2-Sol at medium effort</a>, the scripted Capital planner and the TTC
+    baseline. Every operator saw the same seeded shocks, funding and
     Ontario Line opening year.
   </p>
   <div style="overflow-x:auto">
   <table>
-    <tr>
-      <th>Operator</th>
-      <th>Overall</th>
-      <th>Trips</th>
-      <th>Service</th>
-      <th>Crowding</th>
-      <th>Reliability</th>
-      <th>Finance</th>
-      <th>Maintenance</th>
-    </tr>
-    <tr>
-      <td>Rule operator (non-AI)</td>
-      <td>93.1</td>
-      <td>84.0</td>
-      <td>99.4</td>
-      <td>99.5</td>
-      <td>96.6</td>
-      <td>100</td>
-      <td>79.4</td>
-    </tr>
-    <tr class="me">
-      <td>Claude Opus 5.5 · effort low</td>
-      <td>92.9</td>
-      <td>86.4</td>
-      <td>98.8</td>
-      <td>89.9</td>
-      <td>97.0</td>
-      <td>100</td>
-      <td>85.4</td>
-    </tr>
-    <tr>
-      <td>Capital planner (non-AI)</td>
-      <td>91.0</td>
-      <td>88.3</td>
-      <td>99.4</td>
-      <td>83.9</td>
-      <td>96.6</td>
-      <td>100</td>
-      <td>77.6</td>
-    </tr>
-    <tr>
-      <td>TTC baseline (non-AI)</td>
-      <td>85.5</td>
-      <td>81.3</td>
-      <td>95.2</td>
-      <td>95.4</td>
-      <td>95.2</td>
-      <td>100</td>
-      <td>45.8</td>
-    </tr>
+    <tr><th>Operator</th><th>Overall</th><th>Trips</th><th>Service</th><th>Crowding</th><th>Reliability</th><th>Finance</th><th>Maintenance</th></tr>
+    <tr><td><a href="claude-sonnet-5-5-high.html">Claude Sonnet 5.5 · effort high</a></td><td>93.5</td><td>87.4</td><td>99.2</td><td>91.6</td><td>97.0</td><td>100</td><td>85.6</td></tr>
+    <tr><td>Rule operator (non-AI)</td><td>93.1</td><td>84.0</td><td>99.4</td><td>99.5</td><td>96.6</td><td>100</td><td>79.4</td></tr>
+    <tr class="me"><td>Claude Opus 5.5 · effort low</td><td>92.9</td><td>86.4</td><td>98.8</td><td>89.9</td><td>97.0</td><td>100</td><td>85.4</td></tr>
+    <tr><td><a href="gpt-6-2-sol-medium.html">GPT-6.2-Sol · effort medium</a></td><td>92.3</td><td>89.7</td><td>99.9</td><td>83.3</td><td>97.0</td><td>100</td><td>84.2</td></tr>
+    <tr><td>Capital planner (non-AI)</td><td>91.0</td><td>88.3</td><td>99.4</td><td>83.9</td><td>96.6</td><td>100</td><td>77.6</td></tr>
+    <tr><td>TTC baseline (non-AI)</td><td>85.5</td><td>81.3</td><td>95.2</td><td>95.4</td><td>95.2</td><td>100</td><td>45.8</td></tr>
   </table>
   </div>
   <p class="muted">
@@ -156,7 +115,7 @@
     </li>
     <li>
       <strong>Maintenance was its strongest area.</strong> It repaired both lines almost every year and kept
-      renewing trains. It scored 85 against 46 for the TTC baseline, the highest of the four operators.
+      renewing trains. It scored 85 against 46 for the TTC baseline, second only to Sonnet 5.5 (85.6).
     </li>
     <li>
       <strong>Crowding was its weakest area.</strong> By 2056 its Scarborough North extension ran at about 134%
