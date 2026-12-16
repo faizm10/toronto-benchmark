@@ -18,6 +18,7 @@ type Operator = {
   digest?: string;
   subscription?: boolean;
   cli?: string;
+  effort?: string;
 };
 
 // Runs one AI operator through every year. Throws on any failure: no non-AI fallback.
@@ -42,7 +43,7 @@ export async function runModel(
     });
     const payload = await res.json();
     if (!res.ok) throw Error(payload.error);
-    if (payload.model?.provider !== op.provider || payload.model?.name !== op.name)
+    if (payload.model?.provider !== op.provider || payload.model?.name !== op.name || payload.model?.effort !== op.effort)
       throw Error("Unexpected operator identity");
     if (
       payload.version !== version ||
@@ -50,6 +51,7 @@ export async function runModel(
         (result.model.digest !== payload.model.digest ||
           result.model.id !== payload.model.id ||
           result.model.cli !== payload.model.cli ||
+          result.model.effort !== payload.model.effort ||
           result.promptDigest !== payload.promptDigest))
     )
       throw Error("Engine, prompt or model changed during this run");
@@ -261,7 +263,8 @@ export function NewRun({
                 <NativeSelectOptGroup key={p} label={p + " · your plan"}>
                   {list.map((o) => (
                     <NativeSelectOption key={o.id} value={o.id}>
-                      {o.name} · {p}
+                      {o.name}
+                      {o.effort ? " · effort " + o.effort : ""} · {p}
                     </NativeSelectOption>
                   ))}
                 </NativeSelectOptGroup>
