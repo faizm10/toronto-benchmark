@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Toronto subway simulation · Model run reports</title>
+  <style>
+    body {
+      font: 16px/1.6 system-ui;
+      color: #162941;
+      max-width: 860px;
+      margin: 4vh auto;
+      padding: 0 22px 8vh;
+    }
+    h1,
+    h2 {
+      line-height: 1.15;
+      letter-spacing: -0.04em;
+      margin: 1.3em 0 0.5em;
+    }
+    a {
+      color: #175ab9;
+    }
+    li {
+      margin: 0.5em 0;
+    }
+    strong {
+      font-weight: 650;
+    }
+    video {
+      width: 100%;
+      border-radius: 10px;
+      background: #0c0e14;
+      display: block;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      font-variant-numeric: tabular-nums;
+    }
+    th,
+    td {
+      padding: 6px 10px;
+      border-bottom: 1px solid #e3e7ee;
+      text-align: right;
+    }
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+    tr.me td {
+      color: #175ab9;
+      font-weight: 650;
+    }
+    .muted {
+      color: #5a6b82;
+      font-size: 14px;
+    }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+      margin: 0.5em 0 1em;
+    }
+    .cards a {
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    .cards img {
+      width: 100%;
+      border-radius: 8px;
+      display: block;
+      margin-bottom: 6px;
+    }
+    footer {
+      border-top: 1px solid #ddd;
+      padding-top: 1.2em;
+      margin-top: 2em;
+    }
+  </style>
+  <a href="/">← Toronto simulator</a> · <a href="/methodology.html">Method</a>
+  <h1>Model run reports</h1>
+  <p class="muted">
+    AI operators run the same 30-year scenario: engine <code>toronto-capital-3</code>, seed 42, default funding and
+    growth, the same prompt (digest <code>6de77515165e…</code>). The three non-AI policies are recomputed on the same
+    config.
+  </p>
+  <div style="overflow-x:auto">
+  <table>
+    <tr><th>Operator</th><th>Overall</th><th>Trips</th><th>Service</th><th>Crowding</th><th>Reliability</th><th>Finance</th><th>Maintenance</th></tr>
+    <tr><td>Rule operator (non-AI)</td><td>93.1</td><td>84.0</td><td>99.4</td><td>99.5</td><td>96.6</td><td>100</td><td>79.4</td></tr>
+    <tr><td><a href="opus-5-5-low.html">Claude Opus 5.5 · effort low</a></td><td>92.9</td><td>86.4</td><td>98.8</td><td>89.9</td><td>97.0</td><td>100</td><td>85.4</td></tr>
+    <tr><td><a href="gpt-6-2-sol-medium.html">GPT-6.2-Sol · effort medium</a></td><td>92.3</td><td>89.7</td><td>99.9</td><td>83.3</td><td>97.0</td><td>100</td><td>84.2</td></tr>
+    <tr><td>Capital planner (non-AI)</td><td>91.0</td><td>88.3</td><td>99.4</td><td>83.9</td><td>96.6</td><td>100</td><td>77.6</td></tr>
+    <tr><td>TTC baseline (non-AI)</td><td>85.5</td><td>81.3</td><td>95.2</td><td>95.4</td><td>95.2</td><td>100</td><td>45.8</td></tr>
+  </table>
+  </div>
+  <p class="muted">Mean scores out of 100 across all 30 years. Overall is the plain average of the six scores, the same figure the in-app benchmark summary uses.</p>
+
+  <h2>Reports</h2>
+  <div class="cards">
+    <a href="opus-5-5-low.html"><img src="opus-5-5-low-poster.jpg" alt="Opening frame of the Claude Opus 5.5 demo video" /><span>Claude Opus 5.5 · effort low · 38 s video</span></a>
+    <a href="gpt-6-2-sol-medium.html"><img src="gpt-6-2-sol-medium-poster.jpg" alt="Opening frame of the GPT-6.2-Sol demo video" /><span>GPT-6.2-Sol · effort medium · 39 s video</span></a>
+  </div>
+  <ul>
+    <li>
+      <a href="opus-5-5-low.html"><strong>Claude Opus 5.5 · effort low</strong></a> · 92.9 · Claude Code CLI ·
+      2 extensions, $2.8B capital, 34 rejected requests. It kept maintenance strong but repeated invalid
+      service requests.
+    </li>
+    <li>
+      <a href="gpt-6-2-sol-medium.html"><strong>GPT-6.2-Sol · effort medium</strong></a> · 92.3 · Codex CLI ·
+      8 projects, $6.3B capital, 2 rejected requests. It carried the most trips but had the worst crowding.
+    </li>
+  </ul>
+  <p class="muted">
+    One run per model on one seed, through subscription CLIs without temperature or seed control, at different
+    effort levels. Treat this as a demonstration, not a ranking. Scores are simulator outputs and don't predict
+    real TTC performance.
+  </p>
+</html>
