@@ -60,7 +60,15 @@ export function ProjectLayer({ frame, onProject }: { frame: Frame; onProject: (i
                 cy={pt.y}
                 r={p.path[i].anchor ? 7 : 5.5}
                 data-stop={i}
-                fill={p.skipped?.includes(i) ? "#aaa" : p.service && !p.path[i].anchor ? color : "var(--route-casing)"}
+                data-opens={p.path[i].from}
+                fill={
+                  p.skipped?.includes(i)
+                    ? "#aaa"
+                    : p.service && !p.path[i].anchor && !((p.path[i].from ?? 0) > frame.year)
+                      ? color
+                      : "var(--route-casing)"
+                }
+                strokeDasharray={(p.path[i].from ?? 0) > frame.year ? "2 2" : undefined}
                 stroke="currentColor"
                 strokeWidth={2.8}
                 onClick={(e) => {
@@ -68,7 +76,7 @@ export function ProjectLayer({ frame, onProject }: { frame: Frame; onProject: (i
                   onProject(p.id, i);
                 }}
               >
-                <title>{p.path[i].name}</title>
+                <title>{p.path[i].name + ((p.path[i].from ?? 0) > frame.year ? " · opens " + p.path[i].from : "")}</title>
               </circle>
             ))}
           </g>
@@ -174,11 +182,22 @@ export function ProjectDetail({ run, idx, id, stop }: { run: Run; idx: number; i
           <React.Fragment key={i}>
             {i > 0 && " → "}
             {p.skipped?.includes(i) ? <s>{s.name}</s> : i === stop ? <b>{s.name}</b> : s.name}
+            {(s.from ?? 0) > f.year ? <small> (opens {s.from})</small> : null}
           </React.Fragment>
         ))}
       </p>
       <p>{p.reason}</p>
       {p.error && <p>{p.error}</p>}
+      {p.census && p.catchments?.length ? (
+        <p>
+          Census catchment per new stop ·{" "}
+          {p.path
+            .filter((t) => !t.anchor)
+            .map((t, i) => t.name + " " + (p.catchments![i] ?? 0).toFixed(2))
+            .join(" · ")}
+          . 1.00 is the unserved residents near a typical existing station (2021 Census, residents not riders).
+        </p>
+      ) : null}
       {p.km ? (
         <p>
           {p.kind} · {p.km.toFixed(1)} km · hypothetical straight segments
