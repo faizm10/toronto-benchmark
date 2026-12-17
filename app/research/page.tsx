@@ -68,6 +68,8 @@ function Board({ rows, adjusted, caption, id }: { rows: Row[]; adjusted: boolean
               <th scope="col">Rejected</th>
               <th scope="col">Runs</th>
               <th scope="col">Tokens/run</th>
+              <th scope="col">Reasoning/run</th>
+              <th scope="col">Time/run</th>
             </tr>
           </thead>
           <tbody>
@@ -87,6 +89,8 @@ function Board({ rows, adjusted, caption, id }: { rows: Row[]; adjusted: boolean
                   {r.runs} <small>seed{r.runs > 1 ? "s" : ""} {r.seeds.join(", ")}</small>
                 </td>
                 <td>{r.tokens != null ? short(r.tokens) : "—"}</td>
+                <td>{r.reasoning != null ? short(r.reasoning) : "—"}</td>
+                <td>{r.ms != null ? Math.round(r.ms / 60000) + " min" : "—"}</td>
               </tr>
             ))}
           </tbody>
@@ -147,12 +151,13 @@ export default function Research() {
   const lines = data.lines as [number, number][][];
   const current = data.current;
   const earlier = data.earlier;
+  const engineNo = data.version.match(/\d+$/)?.[0] ?? data.version;
   const items = [
     ...(current.panels as Panel[]).map((p) => ({
       key: "v4-" + p.key,
       label: p.name.split(" · ")[0],
       note: p.ai ? "AI" : "non-AI",
-      group: "Engine 4 · " + f.seeds.length + " seeds",
+      group: "Engine " + engineNo + " · " + f.seeds.length + " seeds",
       node: <PanelView p={p} lines={lines} aspect={data.aspect} engine={data.version} />,
     })),
     ...((earlier?.panels ?? []) as Panel[]).map((p) => ({
@@ -272,6 +277,17 @@ export default function Research() {
             different condition; on seed 42, {f.startSlow} are already slow zones in 2027. The average fare starts at $
             {f.fare.toFixed(2)}.
           </p>
+          {f.demandReference && (
+            <p id="census-demand">
+              New stations are valued by where people live. The simulator places the 2021 Census population of
+              Toronto&apos;s 158 neighbourhoods on a 500 m grid ({Math.round((f.residents ?? 0) / 1000).toLocaleString("en-CA")}k
+              residents inside the map). A new stop counts the residents within 800 m who have no closer station,
+              compared with a typical existing station ({whole(f.demandReference)} residents). Each year the operator
+              sees the {f.demandBlocks} largest blocks of residents without a station, and can add or close stops on its
+              own lines or branch new lines from them. Residents are not riders, and jobs are not counted, so downtown
+              looks emptier than it is.
+            </p>
+          )}
           <div className="rs-formula" role="group" aria-label="Scoring formula">
             <p>
               <b>Adjusted trips per weekday</b> = completed trips − penalties
@@ -307,7 +323,7 @@ export default function Research() {
           <h2>Who ran it best?</h2>
           {current.aiRuns === 0 && (
             <p className="rs-callout" id="no-ai">
-              No AI model has run engine 4 yet. The table below shows the three non-AI policies on seeds{" "}
+              No AI model has run engine {engineNo} yet. The table below shows the three non-AI policies on seeds{" "}
               {f.seeds.join(", ")}. AI results appear here when their exports are added to <code>replays/</code>.
             </p>
           )}
@@ -355,7 +371,7 @@ export default function Research() {
           ) : earlier ? (
             <>
               <TokenChart points={points(earlier.rows, false)} adjusted={false} />
-              <p className="rs-source">Engine {earlier.version} runs. Engine 4 AI runs will replace this chart.</p>
+              <p className="rs-source">Engine {earlier.version} runs. Engine {engineNo} AI runs will replace this chart.</p>
             </>
           ) : (
             <p>No AI runs with reported tokens yet.</p>
