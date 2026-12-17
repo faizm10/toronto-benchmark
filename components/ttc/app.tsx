@@ -43,8 +43,8 @@ export function App() {
   const [data, setData] = React.useState<Data | null>(null);
   const [error, setError] = React.useState("");
   React.useEffect(() => {
-    Promise.all(["network", "incidents"].map((f) => fetch("/data/" + f + ".json").then((r) => (r.ok ? r.json() : Promise.reject(r.status)))))
-      .then(([net, history]) => setData({ net, history }))
+    Promise.all(["network", "incidents", "demand"].map((f) => fetch("/data/" + f + ".json").then((r) => (r.ok ? r.json() : Promise.reject(r.status)))))
+      .then(([net, history, census]) => setData({ net: { ...net, census }, history }))
       .catch(() => setError("Could not load the TTC data files from /data. Reload to try again."));
   }, []);
   if (error)
