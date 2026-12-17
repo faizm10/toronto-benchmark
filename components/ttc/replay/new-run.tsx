@@ -65,6 +65,9 @@ export async function runModel(
       seed: op.subscription ? null : observation.year,
       ...(payload.warnings?.length ? { warnings: payload.warnings } : {}),
       ...(payload.usage ? { usage: payload.usage } : {}),
+      // The model's public summary of this year's plan, and the call's wall time.
+      ...(payload.summary ? { summary: payload.summary } : {}),
+      ...(payload.ms != null ? { ms: payload.ms } : {}),
     });
   }
   return result;
