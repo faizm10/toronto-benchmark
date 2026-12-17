@@ -13,7 +13,7 @@
 <header>
 <p class="kicker">Toronto subway benchmark</p>
 <h1>Can an AI model run a subway?</h1>
-<p class="lede">Each operator, either an AI model or a simple rule, runs a simulated version of Toronto's Lines 1 and 2 for 30 years. Everyone gets the same budget, the same breakdowns and the same growth. We score how many trips people could make, how crowded and reliable the trains were, and whether the money and repairs held up.</p>
+<p class="lede">Each operator, either an AI model or a simple rule, runs a simulated version of Toronto's subway (Lines 1, 2 and 4) for 30 years. Everyone gets the same budget, the same breakdowns and the same growth. We score how many trips people could make, how crowded and reliable the trains were, and whether the money and repairs held up.</p>
 </header>
 
 <section>
@@ -27,7 +27,25 @@
 </section>
 
 <section>
-<p class="kicker">Engine 5 · seed 42</p>
+<p class="kicker">Engine 6 · seed 42</p>
+<h2>How three AI models did</h2>
+<ul class="verdict"><li>Claude Opus 5.5 · high effort had the best AI score: 1,339,504 adjusted trips per weekday.</li><li>Claude Opus 5.5 · high effort built the most useful new lines: 7 opened, adding about 181,027 trips a day on average.</li><li>1 of 3 AI models scored higher than the scripted capital planner (1,266,132 adjusted trips).</li><li>Claude Sonnet 5.5 · high effort had the most rejected requests: 56 over 30 years.</li></ul>
+<div class="cards"><a class="card" href="opus-5-5-high-e6.html"><img src="opus-5-5-high-e6-poster.jpg" alt="Opening frame of Claude Opus 5.5's replay video" loading="lazy" /><strong>Claude Opus 5.5 · high effort</strong><span>1st of 6 · 1,339,504 adjusted trips a day</span><span>seven projects opened · $14.6B · 9 refused</span></a><a class="card" href="sonnet-5-5-high-e6.html"><img src="sonnet-5-5-high-e6-poster.jpg" alt="Opening frame of Claude Sonnet 5.5's replay video" loading="lazy" /><strong>Claude Sonnet 5.5 · high effort</strong><span>3rd of 6 · 1,258,037 adjusted trips a day</span><span>seven projects opened · $10.3B · 56 refused</span></a><a class="card" href="haiku-5-5-high-e6.html"><img src="haiku-5-5-high-e6-poster.jpg" alt="Opening frame of Claude Haiku 5.5's replay video" loading="lazy" /><strong>Claude Haiku 5.5 · high effort</strong><span>4th of 6 · 1,201,252 adjusted trips a day</span><span>eight projects opened · $12.0B · 11 refused</span></a></div>
+<div class="scroll"><table>
+<thead><tr><th>#</th><th class="t">Operator</th><th>Adjusted trips a day</th><th>Trips a day</th><th>Projects opened</th><th>Capital spent</th><th>Refused requests</th><th>Model calls</th></tr></thead>
+<tbody>
+<tr class="me"><td>1</td><td class="t"><a href="opus-5-5-high-e6.html">Claude Opus 5.5 · high effort</a><span class="note">AI model</span></td><td>1,339,504</td><td>1,344,768</td><td>7</td><td>$14.6B</td><td>9</td><td>30</td></tr>
+<tr><td>2</td><td class="t">Capital planner<span class="note">Simple rule</span></td><td>1,266,132</td><td>1,266,332</td><td>3</td><td>$3.4B</td><td>39</td><td>—</td></tr>
+<tr class="me"><td>3</td><td class="t"><a href="sonnet-5-5-high-e6.html">Claude Sonnet 5.5 · high effort</a><span class="note">AI model</span></td><td>1,258,037</td><td>1,258,037</td><td>7</td><td>$10.3B</td><td>56</td><td>30</td></tr>
+<tr class="me"><td>4</td><td class="t"><a href="haiku-5-5-high-e6.html">Claude Haiku 5.5 · high effort</a><span class="note">AI model</span></td><td>1,201,252</td><td>1,210,265</td><td>8</td><td>$12.0B</td><td>11</td><td>30</td></tr>
+<tr><td>5</td><td class="t">Rule operator<span class="note">Simple rule</span></td><td>1,108,094</td><td>1,111,394</td><td>0</td><td>$0</td><td>76</td><td>—</td></tr>
+<tr><td>6</td><td class="t">TTC baseline<span class="note">Simple rule</span></td><td>1,075,192</td><td>1,103,928</td><td>0</td><td>$0</td><td>0</td><td>—</td></tr>
+</tbody>
+</table></div>
+<p class="note">Ranked by adjusted trips a day. AI rows are highlighted. Each AI model ran once, on seed 42, so read this as a demonstration rather than a firm ranking.</p>
+</section>
+<section>
+<p class="kicker">Engine 5 (earlier engine) · seed 42</p>
 <h2>How two AI models did</h2>
 <ul class="verdict"><li>Claude Opus 5.5 · high effort had the best AI score: 1,266,036 adjusted trips per weekday.</li><li>Claude Opus 5.5 · high effort built the most useful new lines: 8 opened, adding about 157,050 trips a day on average.</li><li>2 of 2 AI models scored higher than the scripted capital planner (1,225,675 adjusted trips).</li><li>Claude Sonnet 5.5 · high effort had the most rejected requests: 46 over 30 years.</li></ul>
 <div class="cards"><a class="card" href="opus-5-5-high.html"><img src="opus-5-5-high-poster.jpg" alt="Opening frame of Claude Opus 5.5's replay video" loading="lazy" /><strong>Claude Opus 5.5 · high effort</strong><span>1st of 5 · 1,266,036 adjusted trips a day</span><span>eight projects opened · $15.2B · 21 refused</span></a><a class="card" href="sonnet-5-5-high.html"><img src="sonnet-5-5-high-poster.jpg" alt="Opening frame of Claude Sonnet 5.5's replay video" loading="lazy" /><strong>Claude Sonnet 5.5 · high effort</strong><span>2nd of 5 · 1,233,634 adjusted trips a day</span><span>six projects opened · $10.4B · 46 refused</span></a></div>
@@ -41,7 +59,7 @@
 <tr><td>5</td><td class="t">TTC baseline<span class="note">Simple rule</span></td><td>1,044,735</td><td>1,061,875</td><td>0</td><td>$0</td><td>0</td><td>—</td></tr>
 </tbody>
 </table></div>
-<p class="note">Ranked by adjusted trips a day. AI rows are highlighted. Each AI model ran once, on seed 42, so read this as a demonstration rather than a firm ranking.</p>
+<p class="note">Ranked by adjusted trips a day. AI rows are highlighted. Each AI model ran once, on seed 42, so read this as a demonstration rather than a firm ranking. Engine 5 predates Line 4 Sheppard, so these scores are not comparable with engine 6.</p>
 </section>
 <section>
 <p class="kicker">Engine 3 (earlier engine) · seed 42</p>
@@ -59,28 +77,28 @@
 <tr><td>6</td><td class="t">TTC baseline<span class="note">Simple rule</span></td><td>85.5</td><td>1,053,918</td><td>0</td><td>$0</td><td>0</td><td>—</td></tr>
 </tbody>
 </table></div>
-<p class="note">Ranked by the overall score: the average of six 0–100 scores over 30 years. AI rows are highlighted. Each AI model ran once, on seed 42, at different effort levels, so read this as a demonstration rather than a firm ranking. Engine 3 predates fares, track wear, borrowing and Census demand, so these scores are not comparable with engine 5.</p>
+<p class="note">Ranked by the overall score: the average of six 0–100 scores over 30 years. AI rows are highlighted. Each AI model ran once, on seed 42, at different effort levels, so read this as a demonstration rather than a firm ranking. Engine 3 predates rider choice, fares, track wear and borrowing; 2021 Census residents and stop editing; and Line 4 Sheppard, so these scores are not comparable with engine 6.</p>
 </section>
 
 <section id="current">
-<p class="kicker">Current engine · toronto-network-5</p>
+<p class="kicker">Current engine · toronto-network-6</p>
 <h2>The bar to beat</h2>
-<p>Engine 5 adds rider choice, fares, track wear, borrowing and new stops valued by where people live (2021 Census residents). AI runs on this engine are listed above, one seed at a time. These are the three simple rules they are compared with, averaged over seeds 42, 43, 44.</p>
+<p>Engine 6 runs Lines 1, 2 and 4 with rider choice, fares, track wear, borrowing and new stops valued by where people live (2021 Census residents). AI runs on this engine are listed above, one seed at a time. These are the three simple rules they are compared with, averaged over seeds 42, 43, 44.</p>
 <div class="scroll"><table>
 <thead><tr><th>#</th><th class="t">Operator</th><th>Adjusted trips a day</th><th>Trips a day</th><th>Penalties a day</th><th>Projects opened</th><th>Capital spent</th></tr></thead>
 <tbody>
-<tr><td>1</td><td class="t">Capital planner<span class="note">Follows a fixed build plan: two demand-led lines, an interchange and an infill station, plus routine repairs.</span></td><td>1,224,412</td><td>1,224,412</td><td>0</td><td>3</td><td>$3.4B</td></tr>
-<tr><td>2</td><td class="t">Rule operator<span class="note">Adjusts service to crowding, repairs by backlog, replaces old trains and nudges the fare to balance the books.</span></td><td>1,119,221</td><td>1,119,221</td><td>0</td><td>0</td><td>$0</td></tr>
-<tr><td>3</td><td class="t">TTC baseline<span class="note">Keeps today's timetable and spends a fixed amount on repairs each year. Builds nothing.</span></td><td>1,043,408</td><td>1,060,546</td><td>17,138</td><td>0</td><td>$0</td></tr>
+<tr><td>1</td><td class="t">Capital planner<span class="note">Follows a fixed build plan: two demand-led lines, an interchange and an infill station, plus routine repairs.</span></td><td>1,266,246</td><td>1,266,346</td><td>100</td><td>3</td><td>$3.4B</td></tr>
+<tr><td>2</td><td class="t">Rule operator<span class="note">Adjusts service to crowding, repairs by backlog, replaces old trains and nudges the fare to balance the books.</span></td><td>1,085,035</td><td>1,091,535</td><td>6,500</td><td>0</td><td>$0</td></tr>
+<tr><td>3</td><td class="t">TTC baseline<span class="note">Keeps today's timetable and spends a fixed amount on repairs each year. Builds nothing.</span></td><td>1,074,174</td><td>1,103,127</td><td>28,953</td><td>0</td><td>$0</td></tr>
 </tbody>
 </table></div>
 <p class="note">Adjusted trips are weekday trips minus penalties for deficits, heavy debt, severe slow zones and repair backlog. Each figure is the mean of three 30-year runs.</p>
 <figure>
-<video controls playsinline preload="metadata" poster="planner-v5-seed42-poster.jpg">
-<source src="planner-v5-seed42-demo.mp4" type="video/mp4" />
-Your browser cannot play this video. <a href="planner-v5-seed42-demo.mp4">Download the MP4</a>.
+<video controls playsinline preload="metadata" poster="planner-v6-seed42-poster.jpg">
+<source src="planner-v6-seed42-demo.mp4" type="video/mp4" />
+Your browser cannot play this video. <a href="planner-v6-seed42-demo.mp4">Download the MP4</a>.
 </video>
-<figcaption>The capital planner on engine 5, seed 42: it draws two lines toward the largest blocks of residents without a station, then adds a stop. The recording is silent; its captions come from the run itself.</figcaption>
+<figcaption>The capital planner on engine 6, seed 42: it draws two lines toward the largest blocks of residents without a station, then adds a stop. The recording is silent; its captions come from the run itself.</figcaption>
 </figure>
 <p>To add a model, run it on seeds 42, 43, 44 from <strong>New run</strong> in the simulator, save each export to <code>replays/</code>, and run <code>npm run reports</code>. See <a href="https://github.com/faizm10/toronto-benchmark/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</p>
 </section>
@@ -94,7 +112,7 @@ Your browser cannot play this video. <a href="planner-v5-seed42-demo.mp4">Downlo
 <h2>Read with care</h2>
 <ul>
 <li>This is a simplified planning game, not a model of real TTC operations. Scores are simulator outputs, not forecasts.</li>
-<li>Lines 1 and 2 come from TTC GTFS schedules. New lines and stations are conceptual sketches. The Ontario Line is approximate, hand-placed geometry, not GTFS or a verified alignment.</li>
+<li>Lines 1, 2 and 4 come from TTC GTFS schedules. New lines and stations are conceptual sketches. The Ontario Line is approximate, hand-placed geometry, not GTFS or a verified alignment.</li>
 <li>Census residents show where people live, not where they ride or work.</li>
 <li>Only decisions a model actually returned are credited to it. A failed call stops the run; it is never filled in by a rule.</li>
 </ul>
