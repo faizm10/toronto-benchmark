@@ -10,12 +10,13 @@ Read the current year, remaining horizon, funds, committed operating cost, capit
 
 ## Response
 
-Return only one JSON object containing an ordered `actions` array of up to 16 calls (12 under engines 2 and 3). Each call needs a `type` and a short public `reason` of 1–320 characters. Include a concise anticipated `benefit` where helpful. Keep private reasoning out of the response. Use integer quantities. An empty array requests no new actions. Ongoing commitments still advance.
+Return only one JSON object containing a public `summary` of the year's plan (one to three sentences, up to 600 characters) and an ordered `actions` array of up to 16 calls (12 under engines 2 and 3). Each call needs a `type` and a short public `reason` of 1–320 characters. Include a concise anticipated `benefit` where helpful. Keep private reasoning out of the response: the summary is published with the run. Use integer quantities. An empty array requests no new actions. Ongoing commitments still advance.
 
 This example proposes a corridor and requests a quote in a fresh default scenario. It is an illustrative fixture.
 
 ```json
 {
+  "summary": "Test an eastern extension before committing capital.",
   "actions": [
     {
       "type": "propose",
@@ -56,8 +57,10 @@ This example proposes a corridor and requests a quote in a fresh default scenari
 | `track` | `line`, `section`, `method` | Engine 4. Renew one track section (index into that line's `track`) to condition 100 from operating funds: `weekend` $15M with closures that lose about 1.5% of the line's riders this year, or `overnight` $24M with no closures. Up to two per line per year. |
 | `borrow` | `amount` | Engine 4. Add $25–500M capital, once a year, up to $3,000M total debt. From next year interest plus 5% of principal is due from operating funds. |
 | `repay` | `amount` | Engine 4. Pay down debt from capital. |
+| `addstop` | `id`, `at`, `stop` | Engine 5. Insert `stop` (`{name, xy}`) before index `at` on your own `new` or `extend` line; `at` equal to the number of stops appends. Before commitment it redraws the plan and voids the quote. During construction it adds 120 + 230 per added km to the build cost. On a built line it is paid now from capital and opens two years later; the line's train requirement rises at once. At most 10 stops. |
+| `dropstop` | `id`, `at` | Engine 5. Close the non-anchor stop at index `at` permanently. No refund; built track stays. A new line keeps at least three stops and one new stop. |
 
-Core service, repair and renewal each allow one approved call per line per year. The simulator validates calls sequentially. Check the next observation for results before assuming approval. Invalid envelopes can stop the run. The simulator records rejected actions separately from automatic project events.
+Core service, repair and renewal each allow one approved call per line per year. Under engine 5, each project allows one stop edit (`addstop` or `dropstop`) per year. The simulator validates calls sequentially. Check the next observation for results before assuming approval. Invalid envelopes can stop the run. The simulator records rejected actions separately from automatic project events.
 
 ## Ontario Line (engine toronto-capital-3)
 
@@ -71,6 +74,14 @@ Track sections are groups of about five stations. They wear each year at hidden 
 
 Operating `funds` are a fixed `subsidy` plus last year's `fareRevenue` (fare × completed trips × 310 days) plus opening cash. `debtService` (interest at the seeded `interestRate` plus 5% of principal) is part of `committed`.
 
+## Where people live (engine toronto-network-5)
+
+`demandMap` lists up to 60 blocks of about 1 km as [longitude, latitude, residents, km to the nearest station or live project stop], largest first. Residents come from the 2021 Census of Population for Toronto's 158 neighbourhoods, spread evenly over each neighbourhood. Only residents more than 800 m from every station and live project stop count. They show where people live, not jobs, schools or other destinations, so employment areas look emptier than their trip demand.
+
+A new stop's catchment is the unserved residents within 800 m who are closer to it than to any other new stop on the same project, divided by `demandReference` (residents within 800 m of a typical existing Line 1 or 2 station), capped at 2. Nominal demand is 13,500 weekday trips per 1.0 of catchment for new lines, extensions and infill. Catchments are fixed when a project is proposed or its stops change; a later project does not count residents an earlier live project already serves. A stop still under construction (`from` after this year) carries no one.
+
+A new line or extension may anchor on a stop of your own committed or built `new` or `extend` line, written `"projectId:stopIndex"` (for example `"E1:2"`). An extension must start at that line's first or last stop.
+
 ## Geography
 
 Use a unique project ID beginning with a letter, followed by up to 15 letters, digits, underscores or hyphens. Use `geography` entries as ordered [ID, longitude, latitude] references. Each new stop needs a name and `xy` in longitude-first order. Stay within the supplied bounds and connect to TTC station IDs. Allow up to eight project records, 2–8 stops per corridor, 0.3–4 km between successive stops and 18 km total. Avoid crossings within the route, duplicate stops and overlaps.
@@ -80,4 +91,4 @@ Use a unique project ID beginning with a letter, followed by up to 15 letters, d
 - `infill` places a new midpoint between two consecutive existing stations.
 - `transfer` connects two distinct-line stations within 1.6 km.
 
-All demand for additions is synthetic. Quotes do not establish feasibility or permission. See [capital.js](lib/engine/capital.js) for validation, [simulator.js](lib/engine/simulator.js) for scoring and [the methodology](public/methodology.html) for assumptions.
+All demand for additions is modelled: engine 5 scales it from Census residents, earlier engines from distance to the nearest station. Quotes do not establish feasibility or permission. See [capital.js](lib/engine/capital.js) for validation, [simulator.js](lib/engine/simulator.js) for scoring and [the methodology](public/methodology.html) for assumptions.
