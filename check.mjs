@@ -21,7 +21,7 @@ try {
   });
   const year = (i) => page.locator(ticks).nth(i).click();
 
-  // Replay: capital planner vs TTC baseline, seed 42, engine toronto-network-4.
+  // Replay: capital planner vs TTC baseline, seed 42, engine toronto-network-5.
   await page.goto(base);
   await page.waitForSelector(ticks, { timeout: 30000 });
   await page.waitForTimeout(2600);
@@ -36,17 +36,21 @@ try {
   await page.selectOption("#measure", "adjusted");
   assert.match(await page.innerText("#summary"), /Adjusted trips/i);
   await page.selectOption("#measure", "completed");
+  // Engine 5: the operator's view of residents without a station, drawn on request.
+  assert.equal(await page.locator("#demandmap").count(), 0);
+  assert.match(await page.innerText("#demandchip"), /residents without a station/);
+  await page.click("#demandchip");
+  assert.equal(await page.locator("#demandmap circle").count(), 60);
+  await page.click("#demandchip");
   await page.click("#corridors circle[data-stop='1']");
-  assert.match(await page.innerText("#instructions"), /North|Crosstown|Bathurst/);
+  assert.match(await page.innerText("#instructions"), /Demand 1\.1/);
+  assert.match(await page.innerText("#instructions"), /Census catchment per new stop/);
   assert.match(await page.innerText("#instructions"), /No construction quote/);
   await page.keyboard.press("Escape");
   await year(7);
-  await page.click('[data-plan="north"]');
-  assert.match(await page.innerText("#instructions"), /Opened 2034/);
-  await page.keyboard.press("Escape");
-  await year(8);
-  await page.click('[data-plan="north"]');
-  assert.match(await page.innerText("#instructions"), /First service 2035/);
+  await page.click('[data-plan="demand1"]');
+  assert.match(await page.innerText("#instructions"), /Opened 2033/);
+  assert.match(await page.innerText("#instructions"), /First service 2034/);
   await page.keyboard.press("Escape");
   // Seed 42 opens the Ontario Line in 2032; relief ramps 5% → 10% → 15%.
   await year(5);
@@ -59,7 +63,7 @@ try {
   await page.selectOption("#window", "5");
   await page.waitForTimeout(400);
   assert.equal(await page.locator("#chart .ch-table tr:has(td)").count(), 5);
-  await year(6);
+  await year(0);
   assert.match(await page.innerText("#choices"), /Rejected/i);
   await page.click("text=Decision log");
   await page.waitForSelector(".decision-sheet .dt tbody tr");
@@ -69,7 +73,7 @@ try {
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("#download")]);
   const exported = JSON.parse(fs.readFileSync(await download.path()));
   assert.equal(exported.current.frames.length, 30);
-  assert.equal(exported.current.version, "toronto-network-4");
+  assert.equal(exported.current.version, "toronto-network-5");
   assert.deepEqual(exported.current.config, exported.other.config);
   await page.keyboard.press("Escape");
 
@@ -119,8 +123,11 @@ try {
     await r.fulfill({
       json: {
         actions,
+        ...(op.name === "fake-b"
+          ? { summary: "Stub plan: repair Line 1 first.", usage: { input: 6000, cached: 4000, output: 300, reasoning: 120 }, ms: 1500 }
+          : {}),
         model: { provider: "ollama", name: op.name, digest: op.digest },
-        version: "toronto-network-4",
+        version: "toronto-network-5",
         system: "stub",
         promptDigest: "stub",
       },
@@ -158,6 +165,21 @@ try {
   await bench.keyboard.press("Escape");
   assert.ok((await bench.locator('#run optgroup[label^="Seed 7 "] option', { hasText: "Local · fake-a" }).count()) > 0);
   assert.equal(await bench.locator(ticks).count(), 3);
+  // The model card and yearly public summary for a stubbed AI run.
+  const fakeB = await bench.evaluate(() =>
+    [...document.querySelectorAll('#run optgroup[label^="Seed 7 "] option')].find((o) => o.textContent.includes("fake-b"))?.value,
+  );
+  await bench.selectOption("#run", fakeB);
+  await bench.click("#about");
+  const card = await bench.innerText("#model-card");
+  assert.match(card, /fake-b/);
+  assert.match(card, /18k/);
+  assert.match(card, /360 reasoning/);
+  assert.match(card, /4\.5 s in all/);
+  await bench.keyboard.press("Escape");
+  await bench.click("text=Decision log");
+  assert.match(await bench.innerText(".decision-sheet [data-summary]"), /Stub plan: repair Line 1 first/);
+  await bench.keyboard.press("Escape");
   await bench.close();
 
   // The model list never exposes hosted keys and is loopback-only.
@@ -178,7 +200,8 @@ try {
   await rs.goto(new URL("/research", base).href);
   assert.ok((await rs.locator("#board-current tbody tr").count()) >= 3);
   if (!(await rs.locator("#board-current tbody tr[data-ai='1']").count()))
-    assert.match(await rs.innerText("#no-ai"), /No AI model has run engine 4 yet/);
+    assert.match(await rs.innerText("#no-ai"), /No AI model has run engine 5 yet/);
+  assert.match(await rs.innerText("#census-demand"), /2021 Census/);
   assert.equal(await rs.locator("#board-earlier tbody tr[data-ai='1']").count(), 3);
   const demo = await rs.getAttribute("#demo-video video", "src");
   assert.equal((await rs.request.get(new URL(demo, base).href)).headers()["content-type"], "video/mp4");
