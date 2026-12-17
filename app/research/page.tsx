@@ -290,6 +290,17 @@ export default function Research() {
             <b>capital planner</b> follows a scripted investment program. AI models run through local Ollama, a hosted
             API or a subscription command-line tool, with one call per simulated year.
           </p>
+          {data.demo.video && (
+            <figure className="rs-video" id="demo-video">
+              <video controls muted playsInline preload="none" poster={data.demo.poster ?? undefined} src={data.demo.video}>
+                <a href={data.demo.video}>Download the replay video</a>
+              </video>
+              <figcaption>
+                What a replay looks like: the capital planner (non-AI) on seed {data.demo.seed}, thirty years in under
+                half a minute. Silent; captions come from the run itself.
+              </figcaption>
+            </figure>
+          )}
         </section>
 
         <section id="results" className="rs-wide">
