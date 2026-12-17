@@ -180,6 +180,8 @@ try {
   if (!(await rs.locator("#board-current tbody tr[data-ai='1']").count()))
     assert.match(await rs.innerText("#no-ai"), /No AI model has run engine 4 yet/);
   assert.equal(await rs.locator("#board-earlier tbody tr[data-ai='1']").count(), 3);
+  const demo = await rs.getAttribute("#demo-video video", "src");
+  assert.equal((await rs.request.get(new URL(demo, base).href)).headers()["content-type"], "video/mp4");
   await rs.click('[role="tab"]:has-text("Opus")');
   assert.match(await rs.innerText("[role=tabpanel]:not([hidden])"), /Scarborough North: proposed in 2027/);
   await rs.setViewportSize({ width: 390, height: 844 });
