@@ -21,7 +21,8 @@ import { Report } from "./report";
 import { NewRun, type Failure } from "./new-run";
 import { BenchmarkSummary } from "./benchmark";
 import { DecisionTable } from "./decision-log";
-import { explain, label, loadRuns, match, metrics, pickerGroups, span, storageKey } from "./runs";
+import { available, explain, label, loadRuns, match, metrics, pickerGroups, sameScenario, span, storageKey } from "./runs";
+import { SlowZoneLayer } from "./track";
 import type { LogEntry, Run } from "./types";
 
 // Line-wide load (demand ÷ capacity at the busiest point) in plain words.
@@ -53,6 +54,13 @@ function Guide({ current, other, onClose }: { current: Run; other: Run; onClose:
         <b>Seed {current.config.seed}</b> fixes the random events, such as disruptions and the Ontario Line opening
         year, so every operator in a comparison faces the same luck.
       </p>
+      {current.frames[0]?.revenue != null && (
+        <p>
+          This engine also models fares and rider choice, track wear with <b>slow zones</b> (orange on the map),
+          fare revenue and borrowing. The score is <b>adjusted trips</b>: completed weekday trips minus penalties
+          for deficits, heavy debt, severe slow zones and repair backlog.
+        </p>
+      )}
       <p>
         On the chart, <span className="swatch blue" /> blue is {label(current)} and <span className="swatch grey" /> grey
         is {label(other)}. Each timeline tick is a year. Taller ticks mark disruptions, project milestones or rejected
@@ -72,15 +80,23 @@ type Modal =
 
 export type ReplayHandle = { station: (k: string) => void; points: () => XY[] };
 
+// One-line label for any request, including engine 4 fare, track and borrowing.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function requestTitle(r: any, account?: string) {
+  if (r.type === "fare") return `Fare ${r.amount > 0 ? "+" : ""}${r.amount}¢`;
+  if (r.type === "track") return `L${r.line} · track section ${r.section} · ${r.method}`;
+  if (r.type === "borrow" || r.type === "repay") return `${r.type === "borrow" ? "Borrow" : "Repay"} $${r.amount}M`;
+  if (account) return `${r.type} · ${r.id ?? r.amount}`;
+  return `L${r.line} · ${r.type} ${r.amount}${r.type === "repair" ? "M CAD" : r.type === "service" ? " pts" : " trains"}`;
+}
+
 function Requests({ log }: { log: LogEntry[] }) {
   if (!log.length) return <p>No new requests. Existing service continues.</p>;
   return (
     <>
       {log.map((a, i) => {
         const r = a.request || {};
-        const head = a.account
-          ? `${r.type} · ${r.id ?? r.amount}`
-          : `L${r.line} · ${r.type} ${r.amount}${r.type === "repair" ? "M CAD" : r.type === "service" ? " pts" : " trains"}`;
+        const head = requestTitle(r, a.account);
         return (
           <div className="action" key={i}>
             <b className={a.status === "Rejected" ? "reject" : "ok"}>{a.status}</b>
@@ -218,7 +234,9 @@ export function Replay({
   const widths = Object.fromEntries(f.lines.map((l) => [l.line, (5.5 * l.service) / 100]));
 
   // Chart window and timeline
-  const [metric, unit, display] = metrics[measure];
+  const measures = available(current);
+  const shown = measures.includes(measure) ? measure : "completed";
+  const [metric, unit, display] = metrics[shown];
   const count = Math.min(range, current.frames.length);
   const offset = Math.min(Math.max(0, idx - Math.floor(count / 2)), current.frames.length - count);
   const labels = React.useMemo(
@@ -229,18 +247,18 @@ export function Replay({
     () => [
       {
         name: label(current),
-        values: current.frames.slice(offset, offset + count).map((fr) => fr.metrics[measure]),
+        values: current.frames.slice(offset, offset + count).map((fr) => fr.metrics[shown]),
         color: "#4f8dff",
         area: true,
       },
       {
         name: label(other),
-        values: other.frames.slice(offset, offset + count).map((fr) => fr.metrics[measure]),
+        values: other.frames.slice(offset, offset + count).map((fr) => fr.metrics[shown]),
         color: "#8a94a6",
         width: 1.5,
       },
     ],
-    [current, other, offset, count, measure],
+    [current, other, offset, count, shown],
   );
   const items: ScrubberItem[] = React.useMemo(
     () =>
@@ -268,7 +286,7 @@ export function Replay({
   );
 
   // Selected minus comparison, in the metric's own units (percent metrics as points).
-  const gap = f.metrics[measure] - of.metrics[measure];
+  const gap = f.metrics[shown] - of.metrics[shown];
   const size = Math.abs(gap);
   const gapText =
     size < 0.05
@@ -303,10 +321,12 @@ export function Replay({
     if (storageFull) setModal({ kind: "report" });
   }
 
-  // After a model benchmark: replay the best-scoring run on that scenario, then show the summary page.
-  function benchmarked(cfg: Run["config"], failures: Failure[]) {
-    pair(cfg, version);
-    const same = runs.filter((x) => x.version === version && JSON.stringify(x.config) === JSON.stringify(cfg));
+  // After a model benchmark: replay the best-scoring run on its scenario, then show the summary page.
+  function benchmarked(cfg: Run["config"], failures: Failure[], seeds: number[]) {
+    for (const seed of seeds) pair({ ...cfg, seed }, version);
+    const same = runs.filter(
+      (x) => x.version === version && seeds.includes(x.config.seed) && sameScenario(x.config, cfg),
+    );
     const best = summarize(same, (r: Run) => r.agent).find((r: { ai: boolean }) => r.ai)?.run ?? same[0];
     choose(best);
     setModal({ kind: "summary", scenario: best, failures });
@@ -325,6 +345,7 @@ export function Replay({
         onStation={station}
         onOntario={() => onOpenData()}
       />
+      <SlowZoneLayer run={current} frame={f} />
       <ProjectLayer frame={f} onProject={(id, stop) => setModal({ kind: "project", id, stop })} />
 
       <div id="benchbar" className="glass bench-bar">
@@ -433,6 +454,13 @@ export function Replay({
                 </span>
               </div>
             )}
+            {f.metrics.slowZones > 0 && (
+              <div className="chip slow-chip" id="slowchip">
+                <i />
+                {f.metrics.slowZones} slow zone{f.metrics.slowZones === 1 ? "" : "s"} on worn track
+                {f.metrics.severeZones ? ` · ${f.metrics.severeZones} severe` : ""}
+              </div>
+            )}
             {events.map((l) => (
               <button
                 key={l.line}
@@ -526,6 +554,57 @@ export function Replay({
                     </p>
                   </div>
                 ))}
+                {f.revenue != null && (
+                  <>
+                    <strong>Riders & money</strong>
+                    <dl className="ledger">
+                      <div>
+                        <dt>Average fare</dt>
+                        <dd>${f.metrics.fare.toFixed(2)}</dd>
+                      </div>
+                      <div>
+                        <dt>Rider share</dt>
+                        <dd>{percent(f.metrics.share)}</dd>
+                      </div>
+                      <div>
+                        <dt>Fare revenue (next year)</dt>
+                        <dd>{money(f.revenue)}</dd>
+                      </div>
+                      <div>
+                        <dt>Debt · paid this year</dt>
+                        <dd>
+                          {money(f.debt ?? 0)} · {money(f.metrics.debtService)}
+                        </dd>
+                      </div>
+                    </dl>
+                    <strong>Track sections (simulated)</strong>
+                    {f.lines.map((l) => (
+                      <div className="line-health" key={"t" + l.line}>
+                        <LineBadge n={l.line} />
+                        <div className="track-bars">
+                          {(l.track ?? []).map((t, i) => (
+                            <span
+                              key={i}
+                              data-status={t.condition < 20 ? "severe" : t.condition < 40 ? "slow" : "ok"}
+                              title={`${i} · ${t.name} · condition ${Math.round(t.condition)} · ${t.status}`}
+                            >
+                              <i style={{ height: Math.max(8, t.condition) + "%" }} />
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                    {f.metrics.penalty > 0 && (
+                      <p>
+                        Score penalty {whole(f.metrics.penalty)} trips/day:{" "}
+                        {Object.entries(f.penalties ?? {})
+                          .filter(([, v]) => v > 0)
+                          .map(([k, v]) => k + " " + whole(v))
+                          .join(" · ")}
+                      </p>
+                    )}
+                  </>
+                )}
                 <strong>Requests this year</strong>
                 {f.events.map((e, i) => (
                   <p key={i}>
@@ -591,8 +670,11 @@ export function Replay({
           <div className="dock-selects">
             <label className="dock-field">
               <span>Show</span>
-              <NativeSelect size="sm" id="measure" aria-label="Performance metric" value={measure} onChange={(e) => setMeasure(e.target.value)}>
-                {Object.entries(metrics).map(([k, [v]]) => (
+              <NativeSelect size="sm" id="measure" aria-label="Performance metric" value={shown} onChange={(e) => setMeasure(e.target.value)}>
+                {[...measures]
+                  .sort((a, b) => (a === "adjusted" ? -1 : b === "adjusted" ? 1 : 0))
+                  .map((k) => [k, metrics[k]] as const)
+                  .map(([k, [v]]) => (
                   <NativeSelectOption key={k} value={k}>
                     {v}
                   </NativeSelectOption>
@@ -643,11 +725,11 @@ export function Replay({
         <div id="plot">
           <div id="summary">
             <b>{metric}</b>
-            <strong>{display(f.metrics[measure])}</strong>
+            <strong>{display(f.metrics[shown])}</strong>
             <span>{unit}</span>
             <div className="vs">
               <i />
-              {label(other)} {display(of.metrics[measure])}
+              {label(other)} {display(of.metrics[shown])}
             </div>
             <div className="gap" data-sign={Math.sign(gap)}>
               {gapText}
