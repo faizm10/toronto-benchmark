@@ -2,6 +2,7 @@
 :root {
   --line-1: #f5b800;
   --line-2: #00a05a;
+  --line-4: #a2267e;
   --line-ontario: #22b8e6;
   --route-casing: #ffffff;
   --ink: #101828;
@@ -189,6 +190,9 @@
 .point.l2 {
   --color: var(--line-2);
 }
+.point.l4 {
+  --color: var(--line-4);
+}
 .point i,
 .ol-stop i {
   position: absolute;
@@ -336,6 +340,10 @@
 }
 .badge.two {
   background: var(--line-2);
+  color: #fff;
+}
+.badge.four {
+  background: var(--line-4);
   color: #fff;
 }
 .ol-chip {
@@ -536,7 +544,7 @@ small.cite {
 #panel .columns,
 #panel .row {
   display: grid;
-  grid-template-columns: 1.2fr 1fr 1fr;
+  grid-template-columns: 1.2fr repeat(3, 1fr);
   gap: 10px;
   align-items: center;
 }
@@ -567,6 +575,9 @@ small.cite {
 }
 #panel .row em.two {
   background: var(--line-2);
+}
+#panel .row em.four {
+  background: var(--line-4);
 }
 #panel .pair {
   display: flex;
@@ -1437,8 +1448,9 @@ fieldset.field {
   #chart .ch-pill--y {
     display: none;
   }
+  /* Clear the bottom sheet (about 216px tall here) so the card's last row stays tappable. */
   .choices {
-    max-height: calc(100% - 60px - 200px);
+    max-height: calc(100% - 60px - 228px);
   }
   .dock-selects {
     margin-left: 0;
