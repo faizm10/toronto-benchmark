@@ -150,7 +150,7 @@ try {
   await bench.setViewportSize({ width: 390, height: 844 });
   await bench.screenshot({ path: shots + "/benchphone.png" });
   await bench.keyboard.press("Escape");
-  assert.match(await bench.innerText("#run"), /Local · fake-a · S7/);
+  assert.ok((await bench.locator('#run optgroup[label^="Seed 7 "] option', { hasText: "Local · fake-a" }).count()) > 0);
   assert.equal(await bench.locator(ticks).count(), 3);
   await bench.close();
 
