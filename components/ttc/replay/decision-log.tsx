@@ -8,7 +8,13 @@ import type { Frame, LogEntry } from "./types";
 
 type Row = LogEntry & { n: number };
 const request = (r: Row["request"] = {}) =>
-  r.line
+  r.type === "fare"
+    ? `Fare ${r.amount > 0 ? "+" : ""}${r.amount}¢`
+    : r.type === "track"
+      ? `L${r.line} · track ${r.section} · ${r.method}`
+      : r.type === "borrow" || r.type === "repay"
+        ? `${r.type} $${r.amount}M`
+        : r.line
     ? `L${r.line} · ${r.type} ${r.amount ?? ""}${r.type === "repair" ? "M" : r.type === "service" ? " pts" : r.type === "renew" ? " trains" : ""}`
     : `${r.type ?? "invalid"}${r.id ? " · " + r.id : r.amount != null ? " · " + r.amount : ""}`;
 
