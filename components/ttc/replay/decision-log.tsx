@@ -14,7 +14,11 @@ const request = (r: Row["request"] = {}) =>
       ? `L${r.line} · track ${r.section} · ${r.method}`
       : r.type === "borrow" || r.type === "repay"
         ? `${r.type} $${r.amount}M`
-        : r.line
+        : r.type === "addstop"
+          ? `${r.id} · add ${r.stop?.name ?? "stop"} at ${r.at}`
+          : r.type === "dropstop"
+            ? `${r.id} · drop stop ${r.at}`
+            : r.line
     ? `L${r.line} · ${r.type} ${r.amount ?? ""}${r.type === "repair" ? "M" : r.type === "service" ? " pts" : r.type === "renew" ? " trains" : ""}`
     : `${r.type ?? "invalid"}${r.id ? " · " + r.id : r.amount != null ? " · " + r.amount : ""}`;
 
@@ -43,7 +47,14 @@ export function DecisionTable({ frame, label }: { frame: Frame; label: string })
   const rows = React.useMemo(() => frame.log.map((a, i) => ({ ...a, n: i + 1 })), [frame]);
   const table = React.useRef<DataTableHandle>(null);
   return (
-    <DataTable<Row>
+    <>
+      {frame.metadata?.summary && (
+        <blockquote className="year-summary" data-summary>
+          <b>Model&apos;s summary for {frame.year}</b>
+          {frame.metadata.summary}
+        </blockquote>
+      )}
+      <DataTable<Row>
       ref={table}
       key={frame.year + label}
       rows={rows}
@@ -67,6 +78,7 @@ export function DecisionTable({ frame, label }: { frame: Frame; label: string })
           />
         </div>
       }
-    />
+      />
+    </>
   );
 }
