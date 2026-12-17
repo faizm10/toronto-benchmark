@@ -16,7 +16,9 @@ export type Line = {
   path: XY[];
   stations: Record<string, Station>;
 };
-export type Network = Record<"1" | "2", Line> & Record<number, Line>;
+// `census` is the 2021 Census residents grid (public/data/demand.json) that engine 5 reads.
+export type Census = { source: string; origin: [number, number]; step: [number, number]; cols: number; rows: number; total: number; placed: number; residents: number[] };
+export type Network = Record<"1" | "2", Line> & Record<number, Line> & { census?: Census };
 export type IncidentStats = { count: number; minutes: number; zero: number };
 export type History = Record<
   string,
