@@ -30,6 +30,12 @@ try {
   assert.equal(await page.locator(ticks).count(), 30);
   assert.equal(await page.locator(".ol-stop").count(), 12);
   assert.match(await page.innerText("#choices"), /Ontario Line · under construction/);
+  // Engine 4: worn track sections draw as slow zones and the adjusted-trips score is selectable.
+  assert.ok((await page.locator("#slowzones polyline").count()) > 0);
+  assert.match(await page.innerText("#slowchip"), /slow zone/);
+  await page.selectOption("#measure", "adjusted");
+  assert.match(await page.innerText("#summary"), /Adjusted trips/i);
+  await page.selectOption("#measure", "completed");
   await page.click("#corridors circle[data-stop='1']");
   assert.match(await page.innerText("#instructions"), /North|Crosstown|Bathurst/);
   assert.match(await page.innerText("#instructions"), /No construction quote/);
@@ -164,6 +170,22 @@ try {
     (await fetch("/api/bench/operate", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).status,
   );
   assert.equal(unsigned, 400);
+
+  // Research write-up: built from checked-in exports and recomputed baselines.
+  const rs = await browser.newPage({ viewport: { width: 1390, height: 910 } });
+  rs.setDefaultTimeout(15000);
+  rs.on("pageerror", (e) => errors.push(e));
+  await rs.goto(new URL("/research", base).href);
+  assert.ok((await rs.locator("#board-current tbody tr").count()) >= 3);
+  if (!(await rs.locator("#board-current tbody tr[data-ai='1']").count()))
+    assert.match(await rs.innerText("#no-ai"), /No AI model has run engine 4 yet/);
+  assert.equal(await rs.locator("#board-earlier tbody tr[data-ai='1']").count(), 3);
+  await rs.click('[role="tab"]:has-text("Opus")');
+  assert.match(await rs.innerText("[role=tabpanel]:not([hidden])"), /Scarborough North: proposed in 2027/);
+  await rs.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await rs.evaluate(() => document.documentElement.scrollWidth), 390);
+  await rs.screenshot({ path: shots + "/research.png" });
+  await rs.close();
 
   // Historical review challenge.
   await page.goto(new URL("/?history=1", base).href);
