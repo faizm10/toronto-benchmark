@@ -8,7 +8,7 @@ import type { XY } from "@/lib/map-engine";
 
 export type Dot = {
   k: string;
-  n: 1 | 2;
+  n: number;
   xy: XY;
   name: string;
   size: number;
@@ -23,7 +23,7 @@ export type OntarioMode = "construction" | "open" | "hidden";
 export function NetworkLayer({
   net,
   lines,
-  widths = { 1: 5.5, 2: 5.5 },
+  widths = { 1: 5.5, 2: 5.5, 4: 5.5 },
   ontario,
   dots,
   onStation,
