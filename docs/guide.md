@@ -46,7 +46,7 @@ The inference routes in [app/api/bench](../app/api/bench) are loopback-only. `np
 
 ## TTC data view
 
-**TTC data** (or **Network** in the header) opens a snapshot of Toronto Lines 1 and 2 from the official-source bundle collected 15 December 2026. Choose a line to filter the map. Select a station or use **Find a station** for line-specific details. The side panel continues comparing both lines when one is hidden. Select **Network** to restore the full map. The dashed Ontario Line is drawn for context only.
+**TTC data** (or **Network** in the header) opens a snapshot of Toronto Lines 1, 2 and 4 from the official-source bundle collected 15 December 2026. Choose a line to filter the map. Select a station or use **Find a station** for line-specific details. The side panel continues comparing both lines when one is hidden. Select **Network** to restore the full map. The dashed Ontario Line is drawn for context only.
 
 ## Historical review challenge
 
