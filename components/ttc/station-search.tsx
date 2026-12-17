@@ -4,7 +4,7 @@ import * as React from "react";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { LineBadge } from "./line-badge";
 import { ontarioLine } from "@/lib/engine/ontario.js";
-import { stationKeys, stationName, type Network } from "@/lib/ttc";
+import { LINES, stationKeys, stationName, type Network } from "@/lib/ttc";
 
 // cmdk assigns the input its own id, so tests target #station-search input.
 // Type-ahead station finder (⌘K / Ctrl+K focuses it). Enter picks the highlighted match.
@@ -49,8 +49,7 @@ export function StationSearch({ net, onPick }: { net: Network; onPick: (k: strin
           {keys.map((k) => (
             <CommandItem key={k} value={stationName(net, k) + " " + k} onSelect={() => pick(k)}>
               <span className="flex-1">{stationName(net, k)}</span>
-              {[1, 2]
-                .filter((n) => net[n].stations[k])
+              {LINES.filter((n) => net[n].stations[k])
                 .map((n) => (
                   <LineBadge key={n} n={n} />
                 ))}
