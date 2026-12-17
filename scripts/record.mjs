@@ -37,7 +37,7 @@ if (file) {
 } else {
   // A built-in non-AI policy on the default scenario, recomputed exactly as the app does.
   const read = (p) => JSON.parse(fs.readFileSync(path.join("public", "data", p), "utf8"));
-  run = simulate(read("network.json"), read("incidents.json"), defaults, policy, version);
+  run = simulate({ ...read("network.json"), census: read("demand.json") }, read("incidents.json"), defaults, policy, version);
 }
 const name = opt(
   "name",
@@ -66,6 +66,8 @@ function caption(f) {
     if (r.type === "propose") bits.push("Proposes " + (r.name ?? r.id));
     if (r.type === "commit") bits.push("Commits to " + named(f, r.id));
     if (r.type === "dispatch") bits.push("Starts service on " + named(f, r.id));
+    if (r.type === "addstop") bits.push("Adds " + (r.stop?.name ?? "a stop") + " to " + named(f, r.id));
+    if (r.type === "dropstop") bits.push("Closes a stop on " + named(f, r.id));
   }
   const weekend = f.log.filter((x) => x.status !== "Rejected" && x.request?.type === "track" && x.request.method === "weekend").length;
   if (weekend) bits.push(weekend + " weekend closure" + (weekend > 1 ? "s" : ""));
