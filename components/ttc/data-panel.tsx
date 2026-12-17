@@ -8,7 +8,7 @@ import { Cite, Src } from "./sources";
 import { LineBadge } from "./line-badge";
 import { More } from "./more";
 import { ontarioLine, ontarioAssumptions } from "@/lib/engine/ontario.js";
-import { fmt, stationKeys, stationName, type History, type Network } from "@/lib/ttc";
+import { fmt, LINES, stationKeys, stationName, type History, type Network } from "@/lib/ttc";
 
 const ride = <Cite id="ride" title="TTC Ridership" date="Sep 2024 – Nov 2025" />;
 const gt = <Cite id="gt" title="TTC merged GTFS" date="15 Dec 2026" />;
@@ -22,15 +22,16 @@ function Title({ icon: Icon, children }: { icon: React.ElementType; children: Re
     </h3>
   );
 }
-function Row({ label, a, b, bars }: { label: string; a: number | string; b: number | string; bars?: boolean }) {
-  const max = Math.max(Number(a) || 0, Number(b) || 0);
+// One value per line: Line 1, Line 2, Line 4.
+function Row({ label, a, b, c, bars }: { label: string; a: number | string; b: number | string; c: number | string; bars?: boolean }) {
+  const max = Math.max(Number(a) || 0, Number(b) || 0, Number(c) || 0);
   return (
     <div className={"row" + (bars ? " bars" : "")}>
       <span>{label}</span>
-      {[a, b].map((v, i) => (
+      {[a, b, c].map((v, i) => (
         <strong key={i}>
           {typeof v === "number" ? fmt(v) : v}
-          {bars && <em className={i ? "two" : "one"} style={{ ["--length" as string]: (100 * Number(v)) / max + "%" }} />}
+          {bars && <em className={["one", "two", "four"][i]} style={{ ["--length" as string]: (100 * Number(v)) / max + "%" }} />}
         </strong>
       ))}
     </div>
@@ -115,9 +116,10 @@ function Back({ onHome }: { onHome: () => void }) {
 
 function Comparison({ net, history, year, setYear, selected, lines, onStation, onHome }: PanelProps) {
   const a = history[year][1],
-    b = history[year][2];
+    b = history[year][2],
+    c = history[year][4];
   const prev = history[year - 1];
-  const change = (n: 1 | 2, field: "count" | "minutes") => {
+  const change = (n: 1 | 2 | 4, field: "count" | "minutes") => {
     const diff = history[year][n][field] - prev[n][field];
     return (diff > 0 ? "+" : "") + fmt(diff);
   };
@@ -127,10 +129,10 @@ function Comparison({ net, history, year, setYear, selected, lines, onStation, o
         <h2>Line comparison</h2>
         <StationSelect net={net} lines={lines} selected={selected} onChange={(k) => (k ? onStation(k) : onHome())} />
       </div>
-      <p className="intro">Official TTC figures for Lines 1 and 2, not simulation results. Each card names its source.</p>
+      <p className="intro">Official TTC figures for Lines 1, 2 and 4, not simulation results. Each card names its source.</p>
       <div className="columns">
         <span>Toronto subway</span>
-        {[1, 2].map((n) => (
+        {LINES.map((n) => (
           <div key={n}>
             <LineBadge n={n} /> Line {n}
           </div>
@@ -138,13 +140,18 @@ function Comparison({ net, history, year, setYear, selected, lines, onStation, o
       </div>
       <section>
         <Title icon={Users}>Ridership</Title>
-        <Row label="Weekday boardings" a={net[1].boardings} b={net[2].boardings} bars />
+        <Row label="Weekday boardings" a={net[1].boardings} b={net[2].boardings} c={net[4].boardings} bars />
         {ride}
       </section>
       <section>
         <Title icon={Clock3}>Scheduled service</Title>
-        <Row label="Planned trips, one weekday" a={net[1].trips} b={net[2].trips} bars />
-        <Row label="Stations" a={Object.keys(net[1].stations).length} b={Object.keys(net[2].stations).length} />
+        <Row label="Planned trips, one weekday" a={net[1].trips} b={net[2].trips} c={net[4].trips} bars />
+        <Row
+          label="Stations"
+          a={Object.keys(net[1].stations).length}
+          b={Object.keys(net[2].stations).length}
+          c={Object.keys(net[4].stations).length}
+        />
         {gt}
       </section>
       <section>
@@ -152,17 +159,17 @@ function Comparison({ net, history, year, setYear, selected, lines, onStation, o
           <Title icon={TriangleAlert}>Incidents</Title>
           <YearSelect year={year} years={Object.keys(history)} onChange={setYear} />
         </div>
-        <Row label="Logged incidents" a={a.count} b={b.count} bars />
-        <Row label="Delay minutes" a={a.minutes} b={b.minutes} />
+        <Row label="Logged incidents" a={a.count} b={b.count} c={c.count} bars />
+        <Row label="Delay minutes" a={a.minutes} b={b.minutes} c={c.minutes} />
         <p className="hint">Minutes of service delay the TTC logged. Not time lost by passengers.</p>
         {log(year)}
         <More id="incidents" summary={prev ? `More detail · change vs Jan–Oct ${year - 1}` : "More detail"}>
-          <Row label="Zero-minute records" a={a.zero} b={b.zero} />
+          <Row label="Zero-minute records" a={a.zero} b={b.zero} c={c.zero} />
           <p className="hint">Incidents logged that caused no measured delay.</p>
           {prev && (
             <>
-              <Row label="Incident change" a={change(1, "count")} b={change(2, "count")} />
-              <Row label="Minute change" a={change(1, "minutes")} b={change(2, "minutes")} />
+              <Row label="Incident change" a={change(1, "count")} b={change(2, "count")} c={change(4, "count")} />
+              <Row label="Minute change" a={change(1, "minutes")} b={change(2, "minutes")} c={change(4, "minutes")} />
               <p>
                 Current period minus the same months in {year - 1}. Logs include zero-minute incidents. Exposure and
                 reporting may change.
@@ -174,8 +181,8 @@ function Comparison({ net, history, year, setYear, selected, lines, onStation, o
       </section>
       <section>
         <Title icon={TrainFront}>Fleet & funding</Title>
-        <Row label="Trains on order" a="25 to add capacity" b="55 to replace old trains" />
-        <Row label="Approved funding, 2026–35" a="$284.7M" b="$2,516.7M" />
+        <Row label="Trains on order" a="25 to add capacity" b="55 to replace old trains" c="None listed" />
+        <Row label="Approved funding, 2026–35" a="$284.7M" b="$2,516.7M" c="—" />
         <Cite id="fleet" title="TTC Major Projects" date="30 Apr 2026 · CAD" />
         <More id="funding" summary="More detail · budget details & funding gaps">
           <p>
@@ -212,7 +219,7 @@ function Comparison({ net, history, year, setYear, selected, lines, onStation, o
 }
 
 function StationDetail({ net, history, year, setYear, selected, lines, onStation, onHome }: PanelProps) {
-  const present = [1, 2].filter((n) => net[n].stations[selected]);
+  const present = LINES.filter((n) => net[n].stations[selected]);
   const ol = ontarioLine.stations.find((s) => s.ttc === selected);
   return (
     <>
