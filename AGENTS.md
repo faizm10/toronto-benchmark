@@ -14,20 +14,20 @@ For a portable brief and reproducible example, read [HANDOFF.md](HANDOFF.md). Fo
 | --- | --- | --- |
 | Annual state, budgets, scoring, engine versions | `lib/engine/simulator.js` | `lib/engine/simulator.test.js`, methodology, `components/ttc/replay/report.tsx` |
 | Ontario Line geometry and opening assumption | `lib/engine/ontario.js` | `simulator.js` (`ontarioOpening`), `network-layer.tsx`, `data-panel.tsx` |
-| Proposal geometry, staging, financial draws, scripted planner | `lib/engine/capital.js` | `components/ttc/replay/projects.tsx`, `lib/server/operator.js`, `OPERATOR.md` |
+| Proposal geometry, staging, financial draws, scripted planner, Census catchments, stop editing | `lib/engine/capital.js` | `components/ttc/replay/projects.tsx`, `demand.tsx`, `lib/server/operator.js`, `OPERATOR.md` |
 | Map, TTC data and station details | `components/ttc/app.tsx`, `lib/map-engine.ts`, `components/ttc/data-panel.tsx`, `components/ttc/sources.tsx` | `network-layer.tsx`, `app/ttc.css` |
 | Simulation timeline and projects | `components/ttc/replay/replay.tsx`, `projects.tsx`, `runs.ts` | Fabric Kit `Scrubber`, `LineChart`, `DataTable`, `check.mjs` |
-| Model inference (Ollama and hosted providers) | `lib/server/operator.js`, `lib/server/guard.ts`, `app/api/bench/*` | `lib/server/providers.test.js`, `new-run.tsx` identity checks, `.env.example` |
+| Model inference (Ollama and hosted providers), usage and yearly summaries | `lib/server/operator.js`, `lib/server/subscriptions.js`, `lib/server/guard.ts`, `app/api/bench/*` | `lib/server/providers.test.js`, `new-run.tsx` identity checks, `model-card.tsx`, `lib/engine/summary.js` `usage()`, `.env.example` |
 | Historical review challenge | `lib/engine/bench.js`, `components/ttc/history/explorer.tsx`, `lib/server/runner.js` | `lib/engine/public-run.json`, `/?history=1` |
-| Official input processing | `build.py`, `requirements.txt` | `public/data/`, `components/ttc/sources.tsx`, data dictionary in `docs/data.md` |
+| Official input processing | `build.py`, `build_demand.py` (2021 Census grid), `requirements.txt` | `public/data/`, `components/ttc/sources.tsx`, data dictionary in `docs/data.md` |
 | UI primitives | `components/ui/*` (shadcn), `components/fabricui/*` + `lib/fabricui/*` (Fabric Kit) | `components.json`, `app/globals.css` |
 
 ## Preserve these properties
 
-- Keep scheduled GTFS service, historical incidents, Metrolinx forecasts and simulator outputs separately labeled. The Ontario Line is approximate, hand-placed geometry and must stay labelled as not GTFS and not a verified alignment. Platform use includes travel to and from platforms. It cannot recover station pairs. Service delay minutes do not measure passenger time lost.
+- Keep scheduled GTFS service, historical incidents, Metrolinx forecasts, 2021 Census residents and simulator outputs separately labeled. Census residents are where people live, not riders or jobs. The Ontario Line is approximate, hand-placed geometry and must stay labelled as not GTFS and not a verified alignment. Platform use includes travel to and from platforms. It cannot recover station pairs. Service delay minutes do not measure passenger time lost.
 - Keep Lines 1 and 2 tied to GTFS. Label expansion geometry as conceptual. Never treat a proposal, quote or construction draw as service. Check opening, fleet and dispatch separately.
 - Give operators the same observations, funding rules, validation and seeded external events. Avoid future observations in prompts. Preserve request order, rejection reasons, prices, automatic events and results in exports.
-- Only attribute decisions to a model that produced them. Keep its digest and public explanations. The three built-in policies are non-AI. Do not silently substitute one for failed inference.
+- Only attribute decisions to a model that produced them. Keep its digest, public explanations, yearly public summary and reported token usage. Never request or store private reasoning. The three built-in policies are non-AI. Do not silently substitute one for failed inference.
 - Keep inference opt-in with an estimated call count and a billing note for hosted providers. Use a stub or mock model for automated tests. Keep the inference routes on loopback and provider keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`) in server code only, out of browser bundles, logs, API responses and commits. Only a restricted public Mapbox token (`NEXT_PUBLIC_MAPBOX_TOKEN`) belongs in the browser.
 - Preserve reproducibility. If replay semantics or the saved schema change, review the engine version, old exports, storage keys, documentation and fixtures together. Keep old benchmark versions distinguishable.
 
