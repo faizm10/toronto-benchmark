@@ -1,4 +1,4 @@
-import type { History } from "@/lib/ttc";
+import { LINES, type History } from "@/lib/ttc";
 
 export const url = {
   gt: "https://open.toronto.ca/dataset/merged-gtfs-ttc-routes-and-schedules/",
@@ -49,7 +49,7 @@ export function Methods({ year, data, setup }: { year: number; data: History[str
       <p>
         <Src id="gt">TTC merged GTFS</Src> · completegtfs.zip, valid 1 Nov–19 Dec 2026. GTFS is the TTC&apos;s published
         timetable. We used the Tuesday timetable for 15 Dec, with that day&apos;s changes. The next timetable starts 20
-        Dec. We only use subway Lines 1 and 2. Every scheduled trip counts once, including trips that turn back early.
+        Dec. We use subway Lines 1, 2 and 4 (engines before toronto-network-6 operate Lines 1 and 2 only). Every scheduled trip counts once, including trips that turn back early.
         Station departures count both directions, but not the last stop or stops where riders can&apos;t board. Times
         follow TTC service hours, so 25:00 means 1 am the next day. This is the plan, not what really ran: it does not
         show real gaps between trains, cancelled trips or how full trains were.
@@ -89,7 +89,7 @@ export function Methods({ year, data, setup }: { year: number; data: History[str
         a station has no record, nothing matched, which includes stations that had not opened yet.
       </p>
       <h3>Jan–Oct {year} check</h3>
-      {[1, 2].map((n) => (
+      {LINES.map((n) => (
         <p key={n}>
           Line {n} · {data[n].unlocated} rows could not be matched to a station. Delay codes we could not look up (number
           of rows) · {codes(data[n].unknown)}.
@@ -97,7 +97,7 @@ export function Methods({ year, data, setup }: { year: number; data: History[str
       ))}
       <details>
         <summary>
-          Rows left out because the line code isn&apos;t YU or BD ·{" "}
+          Rows left out because the line code isn&apos;t YU, BD or SHP ·{" "}
           {Object.values(data.excluded).reduce((a, b) => a + b, 0)} rows
         </summary>
         <p>{codes(data.excluded)}</p>
