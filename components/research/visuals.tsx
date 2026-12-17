@@ -13,13 +13,15 @@ function box(groups: Pt[][], w: number, pad: number) {
 }
 const d = (pts: Pt[], w: number) => "M" + pts.map(([x, y]) => (x * w).toFixed(1) + " " + (y * w).toFixed(1)).join("L");
 
+// Line colours in the order the research data lists lines: 1, 2, then 4 from engine 6.
+const colours = ["var(--line-1)", "var(--line-2)", "var(--line-4)"];
+
 export function HeroMap({ lines, stations, aspect }: { lines: Pt[][]; stations: Pt[][]; aspect: number }) {
   void aspect;
   const w = 1000;
-  const colours = ["var(--line-1)", "var(--line-2)"];
   return (
     <svg className="rs-hero-map" viewBox={box(lines, w, 24)} role="img" aria-labelledby="hero-map-title">
-      <title id="hero-map-title">Lines 1 and 2 of the Toronto subway, drawn from TTC GTFS shapes</title>
+      <title id="hero-map-title">{`${lines.length > 2 ? "Lines 1, 2 and 4" : "Lines 1 and 2"} of the Toronto subway, drawn from TTC GTFS shapes`}</title>
       {lines.map((pts, i) => (
         <g key={i}>
           <path d={d(pts, w)} className="rs-casing" />
@@ -101,7 +103,7 @@ export function MiniMap({ lines, aspect, paths, warn }: { lines: Pt[][]; aspect:
   return (
     <svg className="rs-mini" viewBox={box([...lines, ...paths], w, 10)} role="img" aria-label={warn ? "Map of slow-zone sections" : "Map of the project's route"}>
       {lines.map((pts, i) => (
-        <path key={i} d={d(pts, w)} className="rs-mini-line" stroke={i ? "var(--line-2)" : "var(--line-1)"} />
+        <path key={i} d={d(pts, w)} className="rs-mini-line" stroke={colours[i]} />
       ))}
       {paths.map((pts, i) => (
         <path key={"h" + i} d={d(pts, w)} className={warn ? "rs-mini-warn" : "rs-mini-project"} />
