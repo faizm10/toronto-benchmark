@@ -4,13 +4,13 @@ Use this file when asking a model to play one annual decision step. Give it the 
 
 ## Role and objective
 
-Manage a hypothetical Toronto subway over the remaining years. Balance completed weekday journeys, core service, crowding, reliability, financial sustainability and maintenance. Choose your own investments. You may leave the network unchanged. Protect the two existing TTC lines. Use only the supplied observation and rules. All monetary amounts are millions of constant Canadian dollars.
+Manage a hypothetical Toronto subway over the remaining years. Under engine toronto-network-4 the score is adjusted trips per weekday: completed trips minus penalties for operating deficits, heavy debt service, severe slow zones and maintenance backlog, averaged over every year. Balance completed weekday journeys, core service, crowding, reliability, financial sustainability and maintenance. Choose your own investments. You may leave the network unchanged. Protect the two existing TTC lines. Use only the supplied observation and rules. All monetary amounts are millions of constant Canadian dollars.
 
 Read the current year, remaining horizon, funds, committed operating cost, capital available, line states, projects, geography, last decisions and the `ontario` status. Check pending deliveries, retirements, recurring costs and outstanding construction before allocating funds. Quote a project before committing. After opening, check that vehicles and operations are funded.
 
 ## Response
 
-Return only one JSON object containing an ordered `actions` array of up to 12 calls. Each call needs a `type` and a short public `reason` of 1–320 characters. Include a concise anticipated `benefit` where helpful. Keep private reasoning out of the response. Use integer quantities. An empty array requests no new actions. Ongoing commitments still advance.
+Return only one JSON object containing an ordered `actions` array of up to 16 calls (12 under engines 2 and 3). Each call needs a `type` and a short public `reason` of 1–320 characters. Include a concise anticipated `benefit` where helpful. Keep private reasoning out of the response. Use integer quantities. An empty array requests no new actions. Ongoing commitments still advance.
 
 This example proposes a corridor and requests a quote in a fresh default scenario. It is an illustrative fixture.
 
@@ -52,12 +52,24 @@ This example proposes a corridor and requests a quote in a fresh default scenari
 | `pattern` | `id`, `skip` | Zero-based list of interior new stops to bypass on an opened or closed rail addition. Protect anchors and endpoints. Use [] to restore all stops. |
 | `maintain` | `id`, `amount` | Spend on an opened or closed project up to its existing backlog. |
 | `close`, `remove` | `id` | Suspend an opened addition. Retiring a closed addition costs 5% of construction plus backlog, rounded up separately. |
+| `fare` | `amount` | Engine 4. Change the average fare by −50, −25, 25 or 50 cents within $1.50–$4.00, once a year. Riders respond this year. Revenue arrives next year. |
+| `track` | `line`, `section`, `method` | Engine 4. Renew one track section (index into that line's `track`) to condition 100 from operating funds: `weekend` $15M with closures that lose about 1.5% of the line's riders this year, or `overnight` $24M with no closures. Up to two per line per year. |
+| `borrow` | `amount` | Engine 4. Add $25–500M capital, once a year, up to $3,000M total debt. From next year interest plus 5% of principal is due from operating funds. |
+| `repay` | `amount` | Engine 4. Pay down debt from capital. |
 
 Core service, repair and renewal each allow one approved call per line per year. The simulator validates calls sequentially. Check the next observation for results before assuming approval. Invalid envelopes can stop the run. The simulator records rejected actions separately from automatic project events.
 
 ## Ontario Line (engine toronto-capital-3)
 
 `ontario` reports `status` ("under construction" or "open"), `opened` (year, or null) and `relief` (0–0.15). The opening year is a seeded scenario in 2031–2035, shown only once it arrives. No tool affects it. After opening, Line 1 crowding relief ramps to 15% over three years. Load is demand × (1 − relief) ÷ capacity. Take this into account before buying Line 1 capacity.
+
+## Riders, track and money (engine toronto-network-4)
+
+Each line has a commuter `market` that grows on the seeded path, the same for every operator. Demand is market × `share`. Each year share moves 40% of the way toward exp(−0.35 × (fare ÷ $2.35 − 1) − 0.6 × (time − 1)), where `time` is trip time relative to 2027: slow sections are weighted by length (+35% in a slow zone below condition 40, +80% in a severe one below 20), plus crowding above capacity. Weekend closures also lower share slightly.
+
+Track sections are groups of about five stations. They wear each year at hidden seeded rates, faster with more service and where disruptions occur. Watch how conditions change to infer rates.
+
+Operating `funds` are a fixed `subsidy` plus last year's `fareRevenue` (fare × completed trips × 310 days) plus opening cash. `debtService` (interest at the seeded `interestRate` plus 5% of principal) is part of `committed`.
 
 ## Geography
 
