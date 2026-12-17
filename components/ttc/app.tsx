@@ -11,6 +11,7 @@ import {
   Maximize,
   Minus,
   Moon,
+  Newspaper,
   Plus,
   Sun,
   TrainFront,
@@ -213,6 +214,12 @@ function Shell({ data: { net, history }, legacy }: { data: Data; legacy: boolean
           <Button variant="ghost" size="sm" id="sources" onClick={() => setSources("top")}>
             <BookOpen />
             <span className="hidden md:inline">Sources</span>
+          </Button>
+          <Button variant="ghost" size="sm" id="research" asChild>
+            <a href="/research">
+              <Newspaper />
+              Research
+            </a>
           </Button>
         </nav>
         <div className="header-tools">
