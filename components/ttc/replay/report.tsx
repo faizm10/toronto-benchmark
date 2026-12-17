@@ -8,6 +8,7 @@ import { simulate, sensitivity } from "@/lib/engine/simulator.js";
 import { ontarioAssumptions } from "@/lib/engine/ontario.js";
 import { money, whole, type History, type Network } from "@/lib/ttc";
 import { label, metrics, scoreLabels, title } from "./runs";
+import { ModelCard } from "./model-card";
 import type { Run } from "./types";
 
 const average = (r: Run, key: string) => r.frames.reduce((t, f) => t + f.scores[key], 0) / r.frames.length;
@@ -59,7 +60,6 @@ export function Report({
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   };
-  const warnings = [...new Set(current.frames.flatMap((fr) => fr.metadata?.warnings ?? []))];
   return (
     <div className="prose-ttc">
       <h2>Simulation report</h2>
@@ -77,16 +77,10 @@ export function Report({
         ticks mark years with project milestones, disruptions or rejected requests.
       </p>
       {current.model && (
-        <div className="identity">
-          <b>Decisions by</b> {current.model.provider ?? "ollama"} · {current.model.name}
-          {current.model.id && current.model.id !== current.model.name ? ` (reported ${current.model.id})` : ""}
-          {current.model.effort ? ` · effort ${current.model.effort}` : ""}
-          {current.model.cli ? ` · via ${current.model.cli}, your plan, no API key` : ""}
-          <br />
-          {current.model.digest ? <>Model digest {current.model.digest.slice(0, 16)}… · </> : null}
-          {current.promptDigest ? <>Prompt digest {current.promptDigest.slice(0, 16)}…</> : "Prompt digest not recorded"}
-          {warnings.length > 0 && <div>Provider notes · {warnings.join(" · ")}</div>}
-        </div>
+        <>
+          <h3>Model and usage</h3>
+          <ModelCard run={current} />
+        </>
       )}
       <Button id="download" onClick={download} className="my-2">
         <Download />
