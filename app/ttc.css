@@ -840,6 +840,69 @@ small.cite {
 .track-bars [data-status="severe"] i {
   background: #e5484d;
 }
+.demand-chip {
+  color: #6d28d9;
+  background: rgb(139 92 246 / 0.12);
+  cursor: pointer;
+  text-align: left;
+}
+.demand-chip[aria-pressed="true"] {
+  outline: 1.5px solid rgb(139 92 246 / 0.6);
+}
+.demand-chip i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: rgb(139 92 246 / 0.45);
+  border: 1px solid #8b5cf6;
+}
+.dark .demand-chip {
+  color: #c4b5fd;
+}
+.year-summary {
+  margin: 6px 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--accent-blue);
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--accent-blue) 8%, transparent);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.year-summary b {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+.model-card dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 8px 16px;
+  margin: 8px 0;
+}
+.model-card dt {
+  font-size: 11px;
+  opacity: 0.7;
+}
+.model-card dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.model-card dd small {
+  opacity: 0.7;
+}
+.model-card details {
+  margin: 6px 0;
+}
+.model-card details table {
+  font-size: 12px;
+}
+.model-card td.cell-text {
+  min-width: 220px;
+  white-space: normal;
+}
 .slow-chip {
   color: #c2410c;
   background: rgb(249 115 22 / 0.12);
