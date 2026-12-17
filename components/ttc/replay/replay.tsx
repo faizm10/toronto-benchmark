@@ -23,6 +23,7 @@ import { BenchmarkSummary } from "./benchmark";
 import { DecisionTable } from "./decision-log";
 import { available, explain, label, loadRuns, match, metrics, pickerGroups, sameScenario, span, storageKey } from "./runs";
 import { SlowZoneLayer } from "./track";
+import { DemandLayer } from "./demand";
 import type { LogEntry, Run } from "./types";
 
 // Line-wide load (demand ÷ capacity at the busiest point) in plain words.
@@ -86,6 +87,8 @@ export function requestTitle(r: any, account?: string) {
   if (r.type === "fare") return `Fare ${r.amount > 0 ? "+" : ""}${r.amount}¢`;
   if (r.type === "track") return `L${r.line} · track section ${r.section} · ${r.method}`;
   if (r.type === "borrow" || r.type === "repay") return `${r.type === "borrow" ? "Borrow" : "Repay"} $${r.amount}M`;
+  if (r.type === "addstop") return `${r.id} · add stop ${r.stop?.name ?? ""} at ${r.at}`;
+  if (r.type === "dropstop") return `${r.id} · drop stop ${r.at}`;
   if (account) return `${r.type} · ${r.id ?? r.amount}`;
   return `L${r.line} · ${r.type} ${r.amount}${r.type === "repair" ? "M CAD" : r.type === "service" ? " pts" : " trains"}`;
 }
@@ -151,6 +154,7 @@ export function Replay({
   const [range, setRange] = React.useState(30);
   const [place, setPlace] = React.useState("");
   const [expanded, setExpanded] = React.useState(false);
+  const [showDemand, setShowDemand] = React.useState(false);
   const [fold, setFold] = React.useState(() => innerWidth <= 800);
   const [modal, setModal] = React.useState<Modal>(null);
   const [log, setLog] = React.useState(false);
@@ -345,6 +349,7 @@ export function Replay({
         onStation={station}
         onOntario={() => onOpenData()}
       />
+      <DemandLayer frame={f} show={showDemand} />
       <SlowZoneLayer run={current} frame={f} />
       <ProjectLayer frame={f} onProject={(id, stop) => setModal({ kind: "project", id, stop })} />
 
@@ -453,6 +458,21 @@ export function Replay({
                     : "under construction · opening year unknown"}
                 </span>
               </div>
+            )}
+            {f.observation?.demandMap?.length > 0 && (
+              <button
+                type="button"
+                className="chip demand-chip"
+                id="demandchip"
+                aria-pressed={showDemand}
+                onClick={() => setShowDemand(!showDemand)}
+                title="2021 Census residents more than 800 m from any station: what the operator sees each year. Residents, not riders."
+              >
+                <i />
+                {showDemand ? "Hide" : "Show"} residents without a station ·{" "}
+                {whole(f.observation.demandMap.reduce((t: number, c: number[]) => t + c[2], 0))} in top{" "}
+                {f.observation.demandMap.length} blocks
+              </button>
             )}
             {f.metrics.slowZones > 0 && (
               <div className="chip slow-chip" id="slowchip">
@@ -604,6 +624,12 @@ export function Replay({
                       </p>
                     )}
                   </>
+                )}
+                {f.metadata?.summary && (
+                  <blockquote className="year-summary" id="yearsummary">
+                    <b>{label(current)} · its public summary</b>
+                    {f.metadata.summary}
+                  </blockquote>
                 )}
                 <strong>Requests this year</strong>
                 {f.events.map((e, i) => (
