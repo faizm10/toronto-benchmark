@@ -40,7 +40,7 @@ This example proposes a corridor and requests a quote in a fresh default scenari
 
 | Type | Required fields beyond type and reason | Effect or constraint |
 | --- | --- | --- |
-| `service` | `line`, `amount` | Line 1 or 2, ±5 percentage points, 85–115% of GTFS subject to fleet. |
+| `service` | `line`, `amount` | Line 1 or 2 (and 4 under engine 6), ±5 percentage points, 85–115% of GTFS subject to fleet. |
 | `repair` | `line`, `amount` | Spend 1–80 on core backlog up to opening work. |
 | `renew` | `line`, `amount` | Order 1–3 replacement trains at 45 each. Delivery follows next year. |
 | `allocate` | `amount` | Move capital to operations, up to 150 total annually. |
@@ -74,7 +74,11 @@ Track sections are groups of about five stations. They wear each year at hidden 
 
 Operating `funds` are a fixed `subsidy` plus last year's `fareRevenue` (fare × completed trips × 310 days) plus opening cash. `debtService` (interest at the seeded `interestRate` plus 5% of principal) is part of `committed`.
 
-## Where people live (engine toronto-network-5)
+## Line 4 Sheppard (engine toronto-network-6)
+
+Engine 6 adds Line 4 to `lines` with `line: 4`. Service, repair, renew and track work apply to it like Lines 1 and 2; it has one track section. It starts with 4 four-car trains in service, 6 owned, and about half its capacity in use. Its stations are anchors for new lines and extensions, and Don Mills and Sheppard–Yonge are its terminals.
+
+## Where people live (engines toronto-network-5 and 6)
 
 `demandMap` lists up to 60 blocks of about 1 km as [longitude, latitude, residents, km to the nearest station or live project stop], largest first. Residents come from the 2021 Census of Population for Toronto's 158 neighbourhoods, spread evenly over each neighbourhood. Only residents more than 800 m from every station and live project stop count. They show where people live, not jobs, schools or other destinations, so employment areas look emptier than their trip demand.
 
