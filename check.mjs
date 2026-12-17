@@ -21,7 +21,7 @@ try {
   });
   const year = (i) => page.locator(ticks).nth(i).click();
 
-  // Replay: capital planner vs TTC baseline, seed 42, engine toronto-capital-3.
+  // Replay: capital planner vs TTC baseline, seed 42, engine toronto-network-4.
   await page.goto(base);
   await page.waitForSelector(ticks, { timeout: 30000 });
   await page.waitForTimeout(2600);
@@ -63,7 +63,7 @@ try {
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("#download")]);
   const exported = JSON.parse(fs.readFileSync(await download.path()));
   assert.equal(exported.current.frames.length, 30);
-  assert.equal(exported.current.version, "toronto-capital-3");
+  assert.equal(exported.current.version, "toronto-network-4");
   assert.deepEqual(exported.current.config, exported.other.config);
   await page.keyboard.press("Escape");
 
@@ -114,7 +114,7 @@ try {
       json: {
         actions,
         model: { provider: "ollama", name: op.name, digest: op.digest },
-        version: "toronto-capital-3",
+        version: "toronto-network-4",
         system: "stub",
         promptDigest: "stub",
       },
@@ -136,15 +136,15 @@ try {
   for (const o of fake) await bench.check(`#models input[value="${o.id}"]`);
   await bench.fill("#p-years", "3");
   await bench.fill("#p-seed", "7");
-  assert.match(await bench.innerText("#estimate"), /Up to 9 model calls/);
+  assert.match(await bench.innerText("#estimate"), /Up to 27 model calls: 3 models × 3 runs \(seeds 7, 8, 9\)/);
   await bench.check(`#models input[value="${plan.id}"]`);
-  assert.match(await bench.innerText("#estimate"), /Up to 12 model calls.*not an API key/);
+  assert.match(await bench.innerText("#estimate"), /Up to 36 model calls.*not an API key/);
   await bench.uncheck(`#models input[value="${plan.id}"]`);
   await bench.click("#start");
   await bench.waitForSelector("#benchmark-table", { timeout: 20000 });
   assert.equal(await bench.locator('#benchmark-table tbody tr[data-ai="1"]').count(), 2);
   assert.equal(await bench.locator('#benchmark-table tbody tr[data-ai="0"]').count(), 3);
-  assert.match(await bench.innerText("#benchmark-failures"), /fake-c stopped and has no result: Stub model offline/);
+  assert.match(await bench.innerText("#benchmark-failures"), /fake-c · seed 7 stopped and has no result: Stub model offline/);
   assert.match(await bench.innerText("#benchmark-summary"), /had the best AI score/);
   assert.equal(await bench.locator("#benchmark-empty").count(), 0);
   await bench.setViewportSize({ width: 390, height: 844 });
