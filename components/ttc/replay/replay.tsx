@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { BarChart3, Database, ListTree, Minus, Pause, Play, Plus, SkipBack, SkipForward, Trophy } from "lucide-react";
+import { BarChart3, Database, Info, ListTree, Minus, Pause, Play, Plus, SkipBack, SkipForward, TriangleAlert, Trophy, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/components/ui/native-select";
 import { Badge } from "@/components/ui/badge";
 import { LineChart } from "@/components/fabricui/chart";
 import { Scrubber, type ScrubberItem } from "@/components/fabricui/scrubber";
@@ -21,8 +21,47 @@ import { Report } from "./report";
 import { NewRun, type Failure } from "./new-run";
 import { BenchmarkSummary } from "./benchmark";
 import { DecisionTable } from "./decision-log";
-import { label, loadRuns, match, metrics, storageKey, title } from "./runs";
+import { explain, label, loadRuns, match, metrics, pickerGroups, span, storageKey } from "./runs";
 import type { LogEntry, Run } from "./types";
+
+// Line-wide load (demand ÷ capacity at the busiest point) in plain words.
+const crowd = (p: number) =>
+  p >= 100 ? ["over capacity", "over"] : p >= 90 ? ["near capacity", "high"] : p >= 75 ? ["busy", "mid"] : ["room to spare", "low"];
+
+function Guide({ current, other, onClose }: { current: Run; other: Run; onClose: () => void }) {
+  return (
+    <div id="guide" className="guide">
+      <div className="guide-head">
+        <strong>How to read this</strong>
+        <Button variant="ghost" size="icon-xs" aria-label="Close guide" onClick={onClose}>
+          <X />
+        </Button>
+      </div>
+      <p>
+        A simulated operator runs Lines 1 and 2 from {span(current)}, one year at a time. Each year it chooses
+        service, repairs, new trains and expansion projects within a budget.
+      </p>
+      <ul>
+        {(["planner", "adaptive", "fixed"] as const).map((k) => (
+          <li key={k}>
+            <b>{label({ agent: k } as Run)}</b> {explain[k]}
+          </li>
+        ))}
+      </ul>
+      <p>
+        These three are rule-based policies, not AI. Use <b>New run</b> to add an AI operator.{" "}
+        <b>Seed {current.config.seed}</b> fixes the random events, such as disruptions and the Ontario Line opening
+        year, so every operator in a comparison faces the same luck.
+      </p>
+      <p>
+        On the chart, <span className="swatch blue" /> blue is {label(current)} and <span className="swatch grey" /> grey
+        is {label(other)}. Each timeline tick is a year. Taller ticks mark disruptions, project milestones or rejected
+        requests. Click a station or a tick for details.
+      </p>
+      <p className="muted">Simulated outcomes. Official TTC figures are under TTC data.</p>
+    </div>
+  );
+}
 
 type Modal =
   | { kind: "project"; id: string; stop?: number }
@@ -99,6 +138,7 @@ export function Replay({
   const [fold, setFold] = React.useState(() => innerWidth <= 800);
   const [modal, setModal] = React.useState<Modal>(null);
   const [log, setLog] = React.useState(false);
+  const [help, setHelp] = React.useState(false);
   const [storageFull, setStorageFull] = React.useState(false);
   const choices = React.useRef<HTMLDivElement>(null);
 
@@ -227,6 +267,14 @@ export function Replay({
     [current],
   );
 
+  // Selected minus comparison, in the metric's own units (percent metrics as points).
+  const gap = f.metrics[measure] - of.metrics[measure];
+  const size = Math.abs(gap);
+  const gapText =
+    size < 0.05
+      ? "Same as comparison"
+      : (gap > 0 ? "+" : "−") + (display === percent ? size.toFixed(1) + " pts" : display(size)) + " vs comparison";
+
   const events = f.lines.filter((l) => l.event);
   const rejected = f.log.filter((a) => a.status === "Rejected").length;
 
@@ -282,20 +330,35 @@ export function Replay({
       <div id="benchbar" className="glass bench-bar">
         <NativeSelect
           id="run"
-          aria-label="Model and run"
+          aria-label="Operator to watch"
           value={runs.indexOf(current)}
           onChange={(e) => choose(runs[+e.target.value])}
           className="min-w-0 flex-1"
         >
-          {runs.map((a, i) => (
-            <NativeSelectOption key={i} value={i}>
-              {title(a, runs)} · {a.config.years}y
-              {runs.filter((x) => x.config.seed === a.config.seed && x.config.years === a.config.years && x.agent === a.agent && x.version === a.version).length > 1
-                ? " · #" + (i + 1)
-                : ""}
-            </NativeSelectOption>
+          {pickerGroups(runs).map((g) => (
+            <NativeSelectOptGroup key={g.key} label={g.label}>
+              {g.options.map((o) => (
+                <NativeSelectOption key={o.i} value={o.i}>
+                  {o.text}
+                </NativeSelectOption>
+              ))}
+            </NativeSelectOptGroup>
           ))}
         </NativeSelect>
+        <Button
+          variant={help ? "secondary" : "ghost"}
+          size="icon-sm"
+          id="help"
+          aria-label="How to read this"
+          aria-expanded={help}
+          aria-controls="guide"
+          onClick={() => {
+            setHelp(!help);
+            setFold(false);
+          }}
+        >
+          <Info />
+        </Button>
       </div>
       <div id="benchActions" className="bench-actions">
         <Button variant="secondary" size="sm" className="glass" id="about" aria-label="Scores and methodology" onClick={() => setModal({ kind: "report" })}>
@@ -317,35 +380,50 @@ export function Replay({
           <Database />
           <span className="hidden sm:inline">TTC data</span>
         </Button>
-        <Button size="sm" id="newrun" onClick={() => setModal({ kind: "setup" })}>
+        <Button size="sm" id="newrun" aria-label="New run" onClick={() => setModal({ kind: "setup" })}>
           <Plus />
-          New run
+          <span>New run</span>
         </Button>
       </div>
 
       <div id="choices" ref={choices} className={"glass panel-card choices" + (fold ? " compact" : "")}>
         <button id="fold" className="card-head" onClick={() => setFold(!fold)} aria-expanded={!fold}>
-          <span>Simulation · {f.year}</span>
+          <span>
+            Simulated year {f.year} · {idx + 1} of {current.frames.length}
+          </span>
           {fold ? <Plus className="size-3.5" /> : <Minus className="size-3.5" />}
         </button>
         {!fold && (
           <div className="card-body">
+            {help && <Guide current={current} other={other} onClose={() => setHelp(false)} />}
             <h3>{place ? stationName(net, place) : "Network operations"}</h3>
             {f.lines
               .filter((l) => !place || net[l.line].stations[place])
-              .map((l) => (
-                <div className="lineStat" key={l.line}>
-                  <LineBadge n={l.line} />
-                  <span>
-                    {place
-                      ? whole((net[l.line].stations[place].usage * l.riders) / l.boardings) + " weekday uses"
-                      : whole(l.deliveredTrips) + " trips/day"}
-                  </span>
-                  <strong>{percent(l.pressure)} load</strong>
-                </div>
-              ))}
+              .map((l) => {
+                const [word, tone] = crowd(l.pressure);
+                return (
+                  <div className="lineStat" key={l.line} data-tone={tone}>
+                    <LineBadge n={l.line} />
+                    <span>
+                      <b>
+                        {place
+                          ? whole((net[l.line].stations[place].usage * l.riders) / l.boardings)
+                          : whole(l.deliveredTrips)}
+                      </b>{" "}
+                      {place ? "weekday uses" : "trips/day"}
+                    </span>
+                    <strong title="Line demand ÷ capacity at its busiest point">
+                      {percent(l.pressure)} load
+                    </strong>
+                    <span className="meter" aria-hidden>
+                      <i style={{ width: Math.min(100, l.pressure) + "%" }} />
+                    </span>
+                    <small className="crowd">{word}</small>
+                  </div>
+                );
+              })}
             {ontario && (
-              <div className="ontario-status">
+              <div className="ontario-status chip">
                 <i />
                 <span>
                   Ontario Line ·{" "}
@@ -355,10 +433,24 @@ export function Replay({
                 </span>
               </div>
             )}
+            {events.map((l) => (
+              <button
+                key={l.line}
+                className="shock chip"
+                data-site={l.event!}
+                onClick={() => {
+                  station(l.event!);
+                  setExpanded(true);
+                }}
+              >
+                <TriangleAlert className="size-3.5" aria-hidden />
+                Line {l.line} disruption at {stationName(net, l.event!)}
+              </button>
+            ))}
             <small className="muted">
               {place
-                ? "Scaled platform usage · line-wide load"
-                : "Circle size shows simulated weekday platform usage. Load is line demand ÷ capacity."}
+                ? "Uses are simulated trips to and from this station’s platforms. Load is how full the whole line gets at its busiest point."
+                : "Circle size shows simulated weekday platform use. Load is how full each line gets at its busiest point (demand ÷ capacity)."}
             </small>
             {place && (
               <div className="flex flex-wrap gap-1.5">
@@ -378,50 +470,63 @@ export function Replay({
                 </Button>
               </div>
             )}
-            {events.map((l) => (
-              <button
-                key={l.line}
-                className="shock"
-                data-site={l.event!}
-                onClick={() => {
-                  station(l.event!);
-                  setExpanded(true);
-                }}
-              >
-                ● L{l.line} disruption · {stationName(net, l.event!)}
-              </button>
-            ))}
             <button
               id="log"
               className="log-toggle"
+              aria-expanded={expanded}
               onClick={() => {
                 setPlaying(false);
                 setExpanded(!expanded);
               }}
             >
-              {f.log.length} requests · {rejected} rejected <span>{expanded ? "Hide −" : "Details +"}</span>
+              <span className="log-main">
+                <b>{label(current)}’s decisions</b>
+                <small>
+                  {f.log.length} requests · {rejected} rejected
+                </small>
+              </span>
+              <span>{expanded ? "Hide −" : "More detail +"}</span>
             </button>
             {expanded && (
               <div className="records">
-                <strong>
-                  {label(current)} · {f.year}
-                </strong>
+                <strong>Operating budget · {f.year}</strong>
+                <dl className="ledger">
+                  <div>
+                    <dt>Available</dt>
+                    <dd>{money(f.observation.funds + f.transfer)}</dd>
+                  </div>
+                  <div>
+                    <dt>Spent</dt>
+                    <dd>{money(f.metrics.spending)}</dd>
+                  </div>
+                  <div>
+                    <dt>Carried over</dt>
+                    <dd>{money(f.cash)}</dd>
+                  </div>
+                  <div>
+                    <dt>Expired</dt>
+                    <dd>{money(f.expired)}</dd>
+                  </div>
+                </dl>
+                <strong>Capital budget</strong>
                 <p>
-                  {money(f.observation.funds + f.transfer)} available · {money(f.metrics.spending)} spent ·{" "}
-                  {money(f.cash)} carried · {money(f.expired)} expired
+                  {money(f.observation.capitalAvailable)} available · {money(f.transfer)} shifted to operations ·{" "}
+                  {money(f.metrics.capitalSpent)} spent
                 </p>
+                <strong>Line condition (modeled)</strong>
                 {f.lines.map((l) => (
-                  <p key={l.line}>
-                    L{l.line} · {l.delivered} replacements delivered.{" "}
-                    {l.event ? stationName(net, l.event) + " disruption adds $12M wear and 0.55 to the incident multiplier. " : ""}
-                    {whole(l.incidentMinutes)} modeled delay min · {percent(l.reliability)} reliability · {money(l.backlog)}{" "}
-                    backlog.
-                  </p>
+                  <div className="line-health" key={l.line}>
+                    <LineBadge n={l.line} />
+                    <p>
+                      {percent(l.reliability)} reliability · {whole(l.incidentMinutes)} delay min ·{" "}
+                      {money(l.backlog)} repair backlog · {l.delivered} replacement trains delivered
+                      {l.event
+                        ? ". " + stationName(net, l.event) + " disruption adds $12M wear and 0.55 to the incident multiplier"
+                        : ""}
+                    </p>
+                  </div>
                 ))}
-                <p>
-                  Capital · {money(f.observation.capitalAvailable)} available, {money(f.transfer)} shifted to operations,{" "}
-                  {money(f.metrics.capitalSpent)} spent.
-                </p>
+                <strong>Requests this year</strong>
                 {f.events.map((e, i) => (
                   <p key={i}>
                     <b>
@@ -456,7 +561,9 @@ export function Replay({
 
       <div id="dock" className="glass dock">
         <div id="transport">
-          <strong id="runname">{f.year} · Simulated</strong>
+          <strong id="runname">
+            {f.year} <small>· simulated</small>
+          </strong>
           <div className="flex items-center gap-0.5">
             <Button variant="ghost" size="icon-sm" id="prev" aria-label="Previous year" onClick={() => jump(idx - 1)}>
               <SkipBack />
@@ -482,32 +589,55 @@ export function Replay({
             </Button>
           </div>
           <div className="dock-selects">
-            <NativeSelect size="sm" id="measure" aria-label="Performance metric" value={measure} onChange={(e) => setMeasure(e.target.value)}>
-              {Object.entries(metrics).map(([k, [v]]) => (
-                <NativeSelectOption key={k} value={k}>
-                  {v}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-            <NativeSelect size="sm" id="window" aria-label="Time range" value={range} onChange={(e) => setRange(+e.target.value)}>
-              <NativeSelectOption value={30}>All years</NativeSelectOption>
-              <NativeSelectOption value={10}>10 years</NativeSelectOption>
-              <NativeSelectOption value={5}>5 years</NativeSelectOption>
-            </NativeSelect>
-            <NativeSelect
-              size="sm"
-              id="compare"
-              aria-label="Comparison"
-              value={runs.indexOf(other)}
-              onChange={(e) => setOther(runs[+e.target.value])}
+            <label className="dock-field">
+              <span>Show</span>
+              <NativeSelect size="sm" id="measure" aria-label="Performance metric" value={measure} onChange={(e) => setMeasure(e.target.value)}>
+                {Object.entries(metrics).map(([k, [v]]) => (
+                  <NativeSelectOption key={k} value={k}>
+                    {v}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </label>
+            <label className="dock-field">
+              <span>Range</span>
+              <NativeSelect size="sm" id="window" aria-label="Time range" value={range} onChange={(e) => setRange(+e.target.value)}>
+                <NativeSelectOption value={30}>All years</NativeSelectOption>
+                <NativeSelectOption value={10}>10 years</NativeSelectOption>
+                <NativeSelectOption value={5}>5 years</NativeSelectOption>
+              </NativeSelect>
+            </label>
+            <label className="dock-field">
+              <span>Compare with</span>
+              <NativeSelect
+                size="sm"
+                id="compare"
+                aria-label="Comparison"
+                value={runs.indexOf(other)}
+                onChange={(e) => setOther(runs[+e.target.value])}
+              >
+                {compatible.map((a) => (
+                  <NativeSelectOption key={runs.indexOf(a)} value={runs.indexOf(a)}>
+                    vs {label(a)}
+                    {a.agent === "ai" ? " #" + (runs.indexOf(a) + 1) : ""}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </label>
+            <Button
+              variant={help ? "secondary" : "ghost"}
+              size="icon-sm"
+              className="self-end"
+              aria-label="How to read the chart and timeline"
+              aria-expanded={help}
+              aria-controls="guide"
+              onClick={() => {
+                setHelp(!help);
+                setFold(false);
+              }}
             >
-              {compatible.map((a) => (
-                <NativeSelectOption key={runs.indexOf(a)} value={runs.indexOf(a)}>
-                  vs {label(a)}
-                  {a.agent === "ai" ? " #" + (runs.indexOf(a) + 1) : ""}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
+              <Info />
+            </Button>
           </div>
         </div>
         <div id="plot">
@@ -517,7 +647,10 @@ export function Replay({
             <span>{unit}</span>
             <div className="vs">
               <i />
-              vs {display(of.metrics[measure])}
+              {label(other)} {display(of.metrics[measure])}
+            </div>
+            <div className="gap" data-sign={Math.sign(gap)}>
+              {gapText}
             </div>
             {current.version !== version && <Badge variant="outline">{current.version}</Badge>}
           </div>
