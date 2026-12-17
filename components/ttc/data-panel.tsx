@@ -6,6 +6,7 @@ import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Button } from "@/components/ui/button";
 import { Cite, Src } from "./sources";
 import { LineBadge } from "./line-badge";
+import { More } from "./more";
 import { ontarioLine, ontarioAssumptions } from "@/lib/engine/ontario.js";
 import { fmt, stationKeys, stationName, type History, type Network } from "@/lib/ttc";
 
@@ -126,6 +127,7 @@ function Comparison({ net, history, year, setYear, selected, lines, onStation, o
         <h2>Line comparison</h2>
         <StationSelect net={net} lines={lines} selected={selected} onChange={(k) => (k ? onStation(k) : onHome())} />
       </div>
+      <p className="intro">Official TTC figures for Lines 1 and 2, not simulation results. Each card names its source.</p>
       <div className="columns">
         <span>Toronto subway</span>
         {[1, 2].map((n) => (
@@ -141,7 +143,7 @@ function Comparison({ net, history, year, setYear, selected, lines, onStation, o
       </section>
       <section>
         <Title icon={Clock3}>Scheduled service</Title>
-        <Row label="Planned trips" a={net[1].trips} b={net[2].trips} bars />
+        <Row label="Planned trips, one weekday" a={net[1].trips} b={net[2].trips} bars />
         <Row label="Stations" a={Object.keys(net[1].stations).length} b={Object.keys(net[2].stations).length} />
         {gt}
       </section>
@@ -152,28 +154,30 @@ function Comparison({ net, history, year, setYear, selected, lines, onStation, o
         </div>
         <Row label="Logged incidents" a={a.count} b={b.count} bars />
         <Row label="Delay minutes" a={a.minutes} b={b.minutes} />
-        <Row label="Zero-minute records" a={a.zero} b={b.zero} />
+        <p className="hint">Minutes of service delay the TTC logged. Not time lost by passengers.</p>
         {log(year)}
-        {prev && (
-          <details>
-            <summary>Change vs Jan–Oct {year - 1}</summary>
-            <Row label="Incident change" a={change(1, "count")} b={change(2, "count")} />
-            <Row label="Minute change" a={change(1, "minutes")} b={change(2, "minutes")} />
-            <p>
-              Current period minus the same months in {year - 1}. Logs include zero-minute incidents. Exposure and
-              reporting may change.
-            </p>
-            <Cite id="log" title="TTC Delay Data" date={`Jan–Oct ${year - 1} & ${year}`} />
-          </details>
-        )}
+        <More id="incidents" summary={prev ? `More detail · change vs Jan–Oct ${year - 1}` : "More detail"}>
+          <Row label="Zero-minute records" a={a.zero} b={b.zero} />
+          <p className="hint">Incidents logged that caused no measured delay.</p>
+          {prev && (
+            <>
+              <Row label="Incident change" a={change(1, "count")} b={change(2, "count")} />
+              <Row label="Minute change" a={change(1, "minutes")} b={change(2, "minutes")} />
+              <p>
+                Current period minus the same months in {year - 1}. Logs include zero-minute incidents. Exposure and
+                reporting may change.
+              </p>
+              <Cite id="log" title="TTC Delay Data" date={`Jan–Oct ${year - 1} & ${year}`} />
+            </>
+          )}
+        </More>
       </section>
       <section>
         <Title icon={TrainFront}>Fleet & funding</Title>
-        <Row label="New trains" a="25 growth" b="55 replacement" />
-        <Row label="Approved, 2026–35" a="$284.7M" b="$2,516.7M" />
+        <Row label="Trains on order" a="25 to add capacity" b="55 to replace old trains" />
+        <Row label="Approved funding, 2026–35" a="$284.7M" b="$2,516.7M" />
         <Cite id="fleet" title="TTC Major Projects" date="30 Apr 2026 · CAD" />
-        <details>
-          <summary>Budget details & funding gaps</summary>
+        <More id="funding" summary="More detail · budget details & funding gaps">
           <p>
             Approved cash flow covers these train projects only. Line 1 growth lacked full funding. Projected final
             costs were $1,133.2M for Line 1 and $2,678.2M for Line 2. <Src id="fleet">TTC Apr 2026, p. 4</Src>
@@ -191,7 +195,7 @@ function Comparison({ net, history, year, setYear, selected, lines, onStation, o
             through 30 Sep and $47.418M forecast for year end. <Src id="q3">City Q3 p. 83</Src>
           </p>
           <p>All figures in CAD. Full line-level operating and maintenance allocations are unavailable.</p>
-        </details>
+        </More>
       </section>
       <section>
         <Title icon={Waypoints}>Ontario Line</Title>
