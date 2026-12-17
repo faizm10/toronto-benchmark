@@ -36,11 +36,13 @@
   <a href="/">← Toronto simulator</a>
   <h1>What the operators manage</h1>
   <p>
-    Toronto capital model v3 (engine <code>toronto-capital-3</code>) is an
-    illustrative planning exercise starting on Lines 1 and 2. It adds a seeded
-    Ontario Line opening described below. Runs saved under
-    <code>toronto-capital-2</code> still replay exactly with that engine, which
-    has no Ontario Line. Each year from 2027, an operator sees the opening state,
+    Toronto network model v4 (engine <code>toronto-network-4</code>) is an
+    illustrative planning exercise starting on Lines 1 and 2. It keeps every
+    rule of v3, including the seeded Ontario Line opening, and adds rider
+    choice, fares, track wear with slow zones, borrowing and an adjusted-trips
+    score, described under <a href="#engine-4">Engine 4</a>. Runs saved under
+    <code>toronto-capital-3</code> and <code>toronto-capital-2</code> still
+    replay exactly with their own engines; v2 has no Ontario Line. Each year from 2027, an operator sees the opening state,
     demand, incidents, constraints and funding. It requests actions, the
     simulator checks them in order, then records the resulting year. The user
     chooses 2–30 years. A seed fixes identical external events across operators.
@@ -108,8 +110,9 @@
       for the existing timetable first. Any deficit carries forward. Service
       savings can reduce it. Reject incremental spending above remaining funds.
       Up to $150M surplus carries and the rest expires. Repair and renewal
-      spending are separate from operating costs. This operating envelope omits
-      fares, inflation, borrowing and interest.
+      spending are separate from operating costs. Under v2 and v3 this operating
+      envelope omits fares, inflation, borrowing and interest. Engine 4 splits
+      funding into fares and subsidy and adds borrowing (below).
     </li>
     <li>
       <strong>Repairs.</strong> Spend integer $1–80M per line within opening
@@ -267,6 +270,68 @@
     one interchange in 2041, so applying it to an annual line aggregate is a
     simplifying assumption.
   </p>
+  <h2 id="engine-4">Engine 4: riders, track and money</h2>
+  <p>
+    Engine 4 adds four mechanisms and one score. Their random draws use streams
+    separate from the annual one, so demand, disruptions and the Ontario Line
+    year match v3 for the same seed. All numbers below are model assumptions,
+    not TTC figures.
+  </p>
+  <ol>
+    <li>
+      <strong>Rider choice.</strong> Each line has a commuter market that grows
+      on the seeded path, starting at its 2026 boardings. The subway's share
+      moves 40% of the way each year toward exp(−0.35 × (fare ÷ $2.35 − 1) −
+      0.6 × (trip time − 1)), floored at 20%. Trip time is relative to 2027:
+      sections weighted by station count, plus half of any load above 100%.
+      Demand is market × share. There is no mode-choice survey behind these
+      elasticities.
+    </li>
+    <li>
+      <strong>Fares.</strong> The average fare starts at $2.35 and may change
+      once a year by −50, −25, +25 or +50 cents, within $1.50–$4.00. Fare
+      revenue is fare × completed weekday trips × 310 weekday-equivalent days
+      and arrives the following year. Operating funds are a fixed subsidy
+      (annual funding minus 2027 fare revenue at $2.35) plus last year's fare
+      revenue plus carried cash. The fare is an average, not a fare table.
+    </li>
+    <li>
+      <strong>Track and slow zones.</strong> Lines are split into consecutive
+      sections of about five stations (8 on Line 1, 6 on Line 2). Each starts at
+      a seeded condition of 20–90 and loses a hidden seeded 3.5–7.5 points a
+      year, scaled by service level and the wear setting, plus 5 in a section
+      hit by a disruption. Below 40 a section is a slow zone and adds 35% to its
+      share of trip time; below 20 it is severe and adds 80%. Renewing a section
+      restores 100. Weekend work costs $15M and closes the line: it loses 1.5%
+      of that year's riders and 0.4 points of share per job. Overnight work
+      costs $24M with no closure. At most two jobs per line per year. Real
+      speed restrictions depend on inspection, not a single index.
+    </li>
+    <li>
+      <strong>Borrowing.</strong> One loan a year of $25–500M adds to capital
+      funds, up to $3,000M of debt. The interest rate is drawn once per seed
+      between 3.5% and 5.5%. From the next year, interest plus 5% of principal
+      is charged to operating funds before any other spending. Debt can be
+      repaid early from capital funds.
+    </li>
+  </ol>
+  <p>
+    Operators may make up to 16 requests a year in engine 4 (v3 allows 12).
+    Each is validated in order like every other tool: a rejected request
+    records its reason and changes nothing.
+  </p>
+  <p>
+    <strong>Adjusted trips.</strong> Each year, adjusted trips = max(0,
+    completed weekday trips − penalties). Penalties are 1,000 trips per $1M of
+    closing operating deficit, 1,000 per $1M of debt service above 15% of
+    operating funds, 3,000 per severe slow zone, and 100 per $1M of repair
+    backlog above $400M. A run's score is the mean over its years. A benchmark
+    runs each operator on seeds 42, 43 and 44 by default and ranks by the mean
+    over runs. The penalty weights are judgement calls chosen so that neglect
+    costs about as much as the trips it would plausibly lose; they are not
+    estimates of passenger harm. The six 0–100 ratios below are still reported
+    for every engine.
+  </p>
   <h2>Operators and evaluation</h2>
   <p>
     The TTC baseline holds the timetable and requests $45M repairs per line
@@ -274,7 +339,12 @@
     above 90% nominal pressure, trims it below 68% when above 90% service,
     requests $70M if backlog exceeds $110M or there is a disruption and $50M
     otherwise, then requests one replacement from age 20 or two above 28, oldest
-    first. AI operators, either a local Ollama model or a hosted Anthropic,
+    first. Under engine 4 the TTC baseline renews its most worn section with
+    weekend closures when it is below 50; the rule operator renews up to two
+    sections below 45 (overnight above 95% load, otherwise weekends), raises the
+    fare 25 cents when opening cash is below −$20M and cuts it when cash is at
+    least $140M; the capital planner renews overnight and borrows when a quoted
+    project's next draw exceeds its capital funds. AI operators, either a local Ollama model or a hosted Anthropic,
     OpenAI or Google model, receive the same system prompt, annual
     observations, validation and seeded events. Hosted models are called from
     the local server with keys that never reach the browser. Exports record the
@@ -285,7 +355,8 @@
   </p>
   <p>
     Each ratio scores 0–100 after clipping and multiplying by 100. Scores are
-    averaged over years separately with no composite weights.
+    averaged over years separately with no composite weights. Engine 4 ranks by
+    adjusted trips; earlier engines rank by the mean of these ratios.
   </p>
   <ul>
     <li>
