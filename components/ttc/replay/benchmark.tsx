@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { average, findings, ranked, summarize } from "@/lib/engine/summary.js";
 import { money, whole } from "@/lib/ttc";
 import { label, sameScenario } from "./runs";
+import { seconds } from "./model-card";
 import type { Failure } from "./new-run";
 import type { Run } from "./types";
 
@@ -87,6 +88,8 @@ export function BenchmarkSummary({
             <TableHead className="text-right">Rejected</TableHead>
             <TableHead className="text-right">Runs</TableHead>
             <TableHead className="text-right">Tokens/run</TableHead>
+            <TableHead className="text-right">Reasoning</TableHead>
+            <TableHead className="text-right">Time/run</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -108,6 +111,8 @@ export function BenchmarkSummary({
               <TableCell className="text-right tabular-nums">{(r.rejected ?? 0).toFixed(r.runs.length > 1 ? 1 : 0)}</TableCell>
               <TableCell className="text-right tabular-nums">{r.runs.length}</TableCell>
               <TableCell className="text-right tabular-nums">{r.ai ? compact(r.tokens) : "—"}</TableCell>
+              <TableCell className="text-right tabular-nums">{r.ai ? compact(r.reasoning) : "—"}</TableCell>
+              <TableCell className="text-right tabular-nums">{r.ai ? seconds(r.ms) : "—"}</TableCell>
             </TableRow>
           ))}
         </TableBody>
@@ -116,8 +121,8 @@ export function BenchmarkSummary({
         {adjusted
           ? "Adjusted trips are completed weekday trips minus penalties for operating deficits, heavy debt service, severe slow zones and repair backlog, averaged over every year. "
           : "Score is the plain average of the six scores (trips, service, crowding, reliability, money, maintenance) over all years, out of 100. "}
-        Trips are simulated weekday trips, not real TTC counts. Capital is total capital spent. Tokens are what the
-        provider reported; subscription tools may report none. Findings are written from these numbers, not by an AI.
+        Trips are simulated weekday trips, not real TTC counts. Capital is total capital spent. Tokens and time are what
+        the provider reported per run; reasoning tokens are part of output, and providers that do not split them show —. Findings are written from these numbers, not by an AI.
       </p>
       <Button id="benchmark-download" onClick={download} className="my-2">
         <Download />
