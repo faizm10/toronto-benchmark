@@ -1,0 +1,249 @@
+/* Shared style for the generated benchmark reports (scripts/report.mjs). */
+:root {
+  --bg: #fbfbfa;
+  --surface: #ffffff;
+  --ink: #162941;
+  --muted: #5a6b82;
+  --line: #e3e7ee;
+  --accent: #175ab9;
+  --accent-soft: #eaf1fb;
+  --bad: #b4232c;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f141b;
+    --surface: #161d27;
+    --ink: #e6ebf2;
+    --muted: #9aa8bb;
+    --line: #2a3442;
+    --accent: #7fb0ff;
+    --accent-soft: #1a2a40;
+    --bad: #ff8a8f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f141b;
+  --surface: #161d27;
+  --ink: #e6ebf2;
+  --muted: #9aa8bb;
+  --line: #2a3442;
+  --accent: #7fb0ff;
+  --accent-soft: #1a2a40;
+  --bad: #ff8a8f;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0 auto;
+  max-width: 880px;
+  padding: 24px 16px 10vh;
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+  overflow-wrap: anywhere;
+}
+a {
+  color: var(--accent);
+}
+nav {
+  font-size: 14px;
+  color: var(--muted);
+}
+h1,
+h2,
+h3 {
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+h1 {
+  font-size: clamp(30px, 6vw, 44px);
+  margin: 0.2em 0 0.4em;
+}
+h2 {
+  font-size: 24px;
+  margin: 1.8em 0 0.5em;
+}
+h3 {
+  font-size: 18px;
+  margin: 0.2em 0 0.3em;
+}
+strong {
+  font-weight: 650;
+}
+code {
+  font-size: 0.9em;
+}
+header {
+  margin-top: 28px;
+}
+.kicker {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.lede {
+  font-size: 19px;
+  line-height: 1.5;
+}
+.meta,
+.note,
+figcaption {
+  color: var(--muted);
+  font-size: 14px;
+}
+td .note {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+  margin-top: 2px;
+}
+.bad {
+  color: var(--bad);
+}
+
+ul.verdict {
+  padding: 16px 20px 16px 36px;
+  background: var(--accent-soft);
+  border-radius: 10px;
+}
+ul.verdict li,
+ol.steps li,
+section > ul li {
+  margin: 0.45em 0;
+}
+
+figure {
+  margin: 28px 0;
+}
+video {
+  width: 100%;
+  border-radius: 10px;
+  background: #0c0e14;
+  display: block;
+}
+
+.scroll {
+  overflow-x: auto;
+  margin: 0.6em 0;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+}
+th,
+td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  vertical-align: top;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+th {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+th.t,
+td.t {
+  text-align: left;
+  white-space: normal;
+}
+td.t {
+  min-width: 180px;
+}
+table.card td:nth-child(2) {
+  font-weight: 650;
+}
+tr.me td {
+  background: var(--accent-soft);
+}
+table.years td.t {
+  min-width: 280px;
+}
+
+dl.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 18px;
+}
+dl.facts dt {
+  font-weight: 600;
+}
+dl.facts dd {
+  margin: 0;
+}
+@media (max-width: 560px) {
+  dl.facts {
+    grid-template-columns: 1fr;
+  }
+  dl.facts dd {
+    margin-bottom: 8px;
+  }
+}
+
+.story {
+  border-left: 3px solid var(--accent);
+  padding: 2px 0 2px 16px;
+  margin: 18px 0;
+}
+.story p:last-child {
+  margin-top: 0.3em;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px;
+  margin: 1em 0;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  text-decoration: none;
+  color: var(--ink);
+  font-size: 14px;
+}
+.card:hover {
+  border-color: var(--accent);
+}
+.card img {
+  width: 100%;
+  border-radius: 6px;
+  display: block;
+  margin-bottom: 6px;
+}
+.card span {
+  color: var(--muted);
+}
+
+details > summary {
+  cursor: pointer;
+  list-style: revert;
+}
+details > summary h2 {
+  display: inline;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 3em;
+  padding-top: 1em;
+  color: var(--muted);
+  font-size: 14px;
+}
