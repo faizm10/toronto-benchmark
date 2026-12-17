@@ -43,7 +43,7 @@ for r in read("calendar_dates"):
 lines = {
     r["route_id"]: dict(name=r["route_long_name"], trips=0, stations={})
     for r in read("routes")
-    if r["route_type"] == "1" and r["route_id"] in ("1", "2")
+    if r["route_type"] == "1" and r["route_id"] in ("1", "2", "4")
 }
 trips = {
     r["trip_id"]: r
@@ -83,6 +83,18 @@ for n, line in lines.items():
             if i < len(seq) - 1 and pickup != "1":
                 s["times"].append(time)
     length, shape = max(patterns, key=lambda p: (p[0], patterns[p]))
+    # Stations in the order of the longest pattern, so a short-turn trip seen first
+    # cannot scramble them. Lines 1 and 2 already come out in this order.
+    full = next(tid for tid, t in trips.items() if t["route_id"] == n and t["shape_id"] == shape and len(calls[tid]) == length)
+    order = []
+    for _, sid, _, _ in sorted(calls[full]):
+        stop = stops[sid]
+        k = key(stops[stop["parent_station"]]["stop_name"] if stop["parent_station"] else stop["stop_name"].split(" Station")[0])
+        if k not in order:
+            order.append(k)
+    assert sorted(order) == sorted(line["stations"]), (n, order)
+    if list(line["stations"]) not in (order, order[::-1]):
+        line["stations"] = {k: line["stations"][k] for k in order}
     line["shape"] = shape
     line["path"] = [pt[1:] for pt in sorted(shapes[shape])]
     for k, s in line["stations"].items():
@@ -114,6 +126,16 @@ alias = {
     "HWY407": "HIGHWAY407",
 }
 for n, line in lines.items():
+    if n == "4":
+        # Line 4 has its own block after the two-column table: line total, then
+        # station and usage pairs.
+        at = words.index("LINE 4 SHEPPARD")
+        line["boardings"] = int(words[at + 1].replace(",", ""))
+        for j in range(len(line["stations"])):
+            k = key(words[at + 2 + 2 * j])
+            line["stations"][alias.get(k, k)]["usage"] = int(words[at + 3 + 2 * j].replace(",", ""))
+        assert all(s.get("usage") for s in line["stations"].values())
+        continue
     line["boardings"] = int(words[start + 2 * int(n) - 1].replace(",", ""))
     for j in range(len(line["stations"])):
         idx = start + 4 + (4 * j + 2 * (int(n) - 1) if j < 31 else 124 + 2 * (j - 31))
@@ -172,15 +194,16 @@ for total, r in enumerate(records(), 1):
     if day.month > 10:
         continue
     y = years[day.year]
-    n = {"YU": "1", "BD": "2"}.get(str(line).strip().upper())
+    n = {"YU": "1", "BD": "2", "SHP": "4"}.get(str(line).strip().upper())
     if not n:
         y["excluded"][str(line) or "(blank)"] += 1
         continue
     minutes = int(minutes)
     update(y[n], minutes, code)
     k = re.sub("STATIO[N]?$", "", key(str(station)))
-    k = re.sub("YUS?$" if n == "1" else "BD$", "", k)
-    k = alias.get(k, k)
+    k = re.sub({"1": "YUS?$", "2": "BD$", "4": "SHP$"}[n], "", k)
+    # Delay logs call Sheppard-Yonge "YONGE SHP" on Line 4; elsewhere YONGE means Bloor-Yonge.
+    k = "SHEPPARDYONGE" if n == "4" and k == "YONGE" else alias.get(k, k)
     if k in lines[n]["stations"]:
         update(y[n]["stations"][k], minutes, code)
     else:
