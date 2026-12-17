@@ -18,6 +18,7 @@ For a portable brief and reproducible example, read [HANDOFF.md](HANDOFF.md). Fo
 | Map, TTC data and station details | `components/ttc/app.tsx`, `lib/map-engine.ts`, `components/ttc/data-panel.tsx`, `components/ttc/sources.tsx` | `network-layer.tsx`, `app/ttc.css` |
 | Simulation timeline and projects | `components/ttc/replay/replay.tsx`, `projects.tsx`, `runs.ts` | Fabric Kit `Scrubber`, `LineChart`, `DataTable`, `check.mjs` |
 | Model inference (Ollama and hosted providers), usage and yearly summaries | `lib/server/operator.js`, `lib/server/subscriptions.js`, `lib/server/guard.ts`, `app/api/bench/*` | `lib/server/providers.test.js`, `new-run.tsx` identity checks, `model-card.tsx`, `lib/engine/summary.js` `usage()`, `.env.example` |
+| Benchmark reports in `public/reports` (generated) | `lib/research/reports.js`, `scripts/report.mjs` (`npm run reports`) | `lib/research/reports.test.js`, `public/reports/report.css`, `lib/research/stories.js` |
 | Historical review challenge | `lib/engine/bench.js`, `components/ttc/history/explorer.tsx`, `lib/server/runner.js` | `lib/engine/public-run.json`, `/?history=1` |
 | Official input processing | `build.py`, `build_demand.py` (2021 Census grid), `requirements.txt` | `public/data/`, `components/ttc/sources.tsx`, data dictionary in `docs/data.md` |
 | UI primitives | `components/ui/*` (shadcn), `components/fabricui/*` + `lib/fabricui/*` (Fabric Kit) | `components.json`, `app/globals.css` |
