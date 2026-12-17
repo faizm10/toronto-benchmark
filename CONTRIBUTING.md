@@ -44,6 +44,7 @@ These come from the [coding guide](AGENTS.md). Please keep them:
 Example runs live in [public/reports](public/reports), with their exports in [replays](replays). The [research write-up](app/research/page.tsx) at `/research` is built only from these files and from non-AI baselines it recomputes.
 
 1. From **New run**, run the model on the default scenario (engine `toronto-network-5`, seed 42, 30 years) with **Runs per model** set to 3. That is 90 model calls per model, on seeds 42, 43 and 44. Ask whoever pays for the API key or plan before you start.
+   Or run it without the browser: `node scripts/run.mjs claude-code:claude-opus-5-5 --effort high --seeds 42,43,44 --name opus-5-5-high`. [run.mjs](scripts/run.mjs) uses the same observation, prompt, identity checks and export format as **New run**, prints the call count and billing note, and calls nothing until you add `--yes`. It writes `replays/<name>-seed<seed>.json` and skips seeds already saved.
 2. Export each run with **Scores & export** and save it as `replays/<model>-<effort>-seed<seed>.json`. Keep exports from earlier engines: they still replay and appear on `/research` under the earlier engine.
 3. Record a short video with `npm run dev` running in another terminal:
 
