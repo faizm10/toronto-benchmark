@@ -206,7 +206,7 @@ export default function Research() {
         </div>
         <figure className="rs-hero-fig">
           <HeroMap lines={lines} stations={data.stations as [number, number][][]} aspect={data.aspect} />
-          <figcaption>Lines 1 and 2 from TTC GTFS shapes. Moving dots are decorative, not simulated trains.</figcaption>
+          <figcaption>Lines 1, 2 and 4 from TTC GTFS shapes. Moving dots are decorative, not simulated trains.</figcaption>
         </figure>
       </section>
 
@@ -264,7 +264,7 @@ export default function Research() {
         <section id="experiment" className="rs-prose">
           <h2>The experiment</h2>
           <p>
-            Every operator inherits the same simulated network, built from TTC schedules for Lines 1 and 2, the 2026
+            Every operator inherits the same simulated network, built from TTC schedules for Lines 1, 2 and 4, the 2026
             incident log and a few stated assumptions. For thirty years, 2027 to 2056, it receives one observation a year
             and answers with up to {economy.actions} actions: service levels, repairs, replacement trains, track
             renewals, the fare, loans, and proposals for new lines that it designs itself. The simulator checks every
