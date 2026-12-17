@@ -49,7 +49,15 @@ export type LineFrame = {
   reliability: number;
   backlog: number;
   relief?: number;
+  // Engine 4
+  track?: Track[];
+  share?: number;
+  market?: number;
+  time?: number;
+  closures?: number;
+  closureLoss?: number;
 };
+export type Track = { name: string; condition: number; status: string };
 export type Ontario = { status: string; opened: number | null; relief: number };
 export type Frame = {
   year: number;
@@ -65,6 +73,11 @@ export type Frame = {
   transfer: number;
   capital: number;
   metadata: any;
+  // Engine 4
+  fare?: number;
+  revenue?: number;
+  debt?: number;
+  penalties?: Record<string, number>;
 };
 export type ModelIdentity = { provider?: string; name: string; id?: string; digest?: string | null; cli?: string; effort?: string };
 export type Run = {
@@ -76,4 +89,5 @@ export type Run = {
   system?: string;
   promptDigest?: string;
   created?: string;
+  initial?: any;
 };
