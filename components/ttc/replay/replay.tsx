@@ -40,7 +40,7 @@ function Guide({ current, other, onClose }: { current: Run; other: Run; onClose:
         </Button>
       </div>
       <p>
-        A simulated operator runs Lines 1 and 2 from {span(current)}, one year at a time. Each year it chooses
+        A simulated operator runs Lines {current.frames[0]?.lines.some((l) => l.line === 4) ? "1, 2 and 4" : "1 and 2"} from {span(current)}, one year at a time. Each year it chooses
         service, repairs, new trains and expansion projects within a budget.
       </p>
       <ul>
@@ -206,7 +206,7 @@ export function Replay({
 
   // Map overlay
   const dots: Dot[] = React.useMemo(() => {
-    const keys = [...new Set([1, 2].flatMap((n) => Object.keys(net[n].stations)))];
+    const keys = [...new Set(f.lines.flatMap((l) => Object.keys(net[l.line].stations)))];
     return keys.map((k) => {
       const lines = f.lines.filter((l) => net[l.line].stations[k]);
       const uses = lines.map((l) => ({ l, v: (net[l.line].stations[k].usage * l.riders) / l.boardings }));
@@ -342,7 +342,7 @@ export function Replay({
         <>
       <NetworkLayer
         net={net}
-        lines={[1, 2]}
+        lines={f.lines.map((l) => l.line)}
         widths={widths}
         ontario={!ontario ? "hidden" : ontario.status === "open" ? "open" : "construction"}
         dots={dots}
