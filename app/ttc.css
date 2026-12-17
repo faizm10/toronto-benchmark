@@ -587,6 +587,18 @@ small.cite {
   flex-direction: column;
   gap: 6px;
 }
+#panel .more summary {
+  font-size: 12.5px;
+  color: var(--accent-blue);
+}
+#panel .intro {
+  margin-top: -6px;
+  font-size: 12.5px;
+}
+#panel .hint {
+  margin-top: -4px;
+  font-size: 11.5px;
+}
 .year {
   display: inline-flex;
   align-items: center;
@@ -658,28 +670,82 @@ small.cite {
   max-height: none;
 }
 .lineStat {
+  --tone: #0f9f6e;
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  gap: 8px;
-  padding: 7px 9px;
+  gap: 4px 8px;
+  padding: 8px 10px;
   border-radius: 10px;
   background: color-mix(in oklab, var(--foreground) 5%, transparent);
   font-variant-numeric: tabular-nums;
 }
+.lineStat[data-tone="mid"] {
+  --tone: #d99a00;
+}
+.lineStat[data-tone="high"] {
+  --tone: #f97316;
+}
+.lineStat[data-tone="over"] {
+  --tone: #e5484d;
+}
+.lineStat b {
+  font-weight: 650;
+}
+.lineStat > span:not(.meter) {
+  color: var(--muted-foreground);
+}
+.lineStat > span b {
+  color: var(--foreground);
+}
 .lineStat strong {
   font-weight: 600;
+}
+.lineStat .meter {
+  grid-column: 2;
+  height: 5px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--foreground) 10%, transparent);
+}
+.lineStat .meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--tone);
+}
+.lineStat .crowd {
+  grid-column: 3;
+  justify-self: end;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--tone);
+}
+.chip {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 1.35;
+  background: color-mix(in oklab, var(--foreground) 5%, transparent);
 }
 .shock {
   text-align: left;
   font-size: 12.5px;
   color: #f97316;
 }
+.shock.chip {
+  background: rgb(249 115 22 / 0.12);
+}
 .shock:hover {
   text-decoration: underline;
 }
 .log-toggle {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 8px 10px;
@@ -687,8 +753,21 @@ small.cite {
   border: 1px solid var(--glass-edge);
   font-size: 12.5px;
   font-weight: 550;
+  text-align: left;
 }
-.log-toggle span {
+.log-toggle > span {
+  flex: none;
+  color: var(--muted-foreground);
+}
+.log-toggle .log-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--foreground);
+}
+.log-toggle .log-main small {
+  font-weight: 450;
   color: var(--muted-foreground);
 }
 .log-toggle:hover {
@@ -700,8 +779,78 @@ small.cite {
   gap: 6px;
   font-size: 12.5px;
 }
+.records > strong {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted-foreground);
+}
 .records p {
   color: var(--muted-foreground);
+}
+.ledger {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.ledger div {
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+.ledger dt {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.ledger dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.line-health {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.guide {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in oklab, var(--accent-blue) 35%, transparent);
+  background: color-mix(in oklab, var(--accent-blue) 7%, transparent);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.guide-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.guide ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-left: 16px;
+  list-style: disc;
+}
+.guide b {
+  font-weight: 600;
+}
+.swatch {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  vertical-align: middle;
+  border-radius: 2px;
+}
+.swatch.blue {
+  background: #4f8dff;
+}
+.swatch.grey {
+  background: #8a94a6;
 }
 .action {
   display: flex;
@@ -827,11 +976,30 @@ small.cite {
   font-variant-numeric: tabular-nums;
   min-width: 118px;
 }
+#runname small {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+}
 .dock-selects {
   display: flex;
+  align-items: flex-end;
   gap: 6px;
   margin-left: auto;
   flex-wrap: wrap;
+}
+.dock-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dock-field > span {
+  padding-left: 2px;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted-foreground);
 }
 #plot {
   display: grid;
@@ -869,9 +1037,25 @@ small.cite {
   gap: 6px;
 }
 #summary .vs i {
+  flex: none;
   width: 14px;
   height: 2px;
   background: #8a94a6;
+}
+#summary .gap {
+  align-self: flex-start;
+  margin-top: 3px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-blue);
+  background: color-mix(in oklab, var(--accent-blue) 12%, transparent);
+}
+#summary .gap[data-sign="0"] {
+  color: var(--muted-foreground);
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
 }
 #chart {
   min-width: 0;
@@ -1076,15 +1260,19 @@ fieldset.field {
     right: 10px;
     top: 10px;
     width: auto;
-    margin-right: 168px;
+    /* Four 34px icon buttons and their gaps. */
+    margin-right: 160px;
   }
   .bench-actions {
     top: 10px;
     right: 10px;
   }
-  .bench-actions .glass {
+  .bench-actions > button {
     width: 34px;
     padding: 0;
+  }
+  .bench-actions > button span {
+    display: none;
   }
   .choices {
     top: 60px;
@@ -1157,6 +1345,13 @@ fieldset.field {
   }
   .dock-selects [data-slot="native-select-wrapper"] {
     max-width: 140px;
+  }
+  .dock-field > span {
+    display: none;
+  }
+  #summary .gap {
+    margin-top: 0;
+    align-self: center;
   }
   .app-shell.sim .zoom {
     display: none;
