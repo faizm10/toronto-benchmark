@@ -3,8 +3,8 @@ import { money, percent, whole, type History, type Network } from "@/lib/ttc";
 import type { Run } from "./types";
 
 export const metrics: Record<string, [string, string, (x: number) => string]> = {
-  completed: ["Completed trips", "synthetic / weekday", whole],
-  additional: ["Expansion trips", "synthetic / weekday", whole],
+  completed: ["Completed trips", "simulated · per weekday", whole],
+  additional: ["Expansion trips", "simulated · per weekday", whole],
   capital: ["Capital balance", "CAD at year end", money],
   capitalSpent: ["Capital spending", "works & fleet / yr", money],
   riders: ["Core ridership", "boardings / weekday", whole],
@@ -41,6 +41,36 @@ export const match = (a: Run, b: Run) =>
 export const legacyTag = (r: Run) => (r.version === version ? "" : " · " + r.version.replace("toronto-capital-", "v"));
 export const title = (r: Run, runs: Run[]) =>
   label(r) + " · S" + r.config.seed + (r.agent === "ai" ? " #" + (runs.indexOf(r) + 1) : "") + legacyTag(r);
+
+// Plain-language summaries of the three built-in non-AI policies, for pickers and explainers.
+export const blurbs: Record<string, string> = {
+  planner: "scripted plan",
+  adaptive: "reacts each year",
+  fixed: "status quo",
+};
+export const explain: Record<string, string> = {
+  planner: "follows a scripted investment program: new trains, repairs and expansion on a set schedule.",
+  adaptive: "reacts each year to crowding, the repair backlog and train age.",
+  fixed: "keeps the 2026 timetable and a fixed repair allowance. It is the usual comparison.",
+};
+export const span = (r: Run) => "2027–" + (2026 + r.config.years);
+
+// Run picker: options grouped by scenario (engine, seed, years), each named in plain words.
+export function pickerGroups(runs: Run[]) {
+  const groups: { key: string; label: string; options: { i: number; text: string }[] }[] = [];
+  runs.forEach((r, i) => {
+    const key = r.version + "|" + r.config.seed + "|" + r.config.years;
+    let g = groups.find((x) => x.key === key);
+    if (!g) {
+      g = { key, label: `Seed ${r.config.seed} · ${span(r)} (${r.config.years} years)${legacyTag(r)}`, options: [] };
+      groups.push(g);
+    }
+    const twins = runs.filter((x) => x.agent === r.agent && x.version === r.version && match(x, r) && label(x) === label(r));
+    const text = label(r) + (blurbs[r.agent] ? " — " + blurbs[r.agent] : "") + (twins.length > 1 ? " · #" + (i + 1) : "");
+    g.options.push({ i, text });
+  });
+  return groups;
+}
 
 export const storageKey = version + "-runs";
 const legacyKeys = versions.filter((v: string) => v !== version).map((v: string) => v + "-runs");
