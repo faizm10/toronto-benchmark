@@ -813,6 +813,43 @@ small.cite {
   align-items: flex-start;
   gap: 8px;
 }
+.track-bars {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 28px;
+}
+.track-bars span {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--foreground) 7%, transparent);
+}
+.track-bars i {
+  display: block;
+  width: 100%;
+  border-radius: 3px;
+  background: #0f9f6e;
+}
+.track-bars [data-status="slow"] i {
+  background: #f97316;
+}
+.track-bars [data-status="severe"] i {
+  background: #e5484d;
+}
+.slow-chip {
+  color: #c2410c;
+  background: rgb(249 115 22 / 0.12);
+}
+.slow-chip i {
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+  background: #f97316;
+}
 .guide {
   display: flex;
   flex-direction: column;
