@@ -21,12 +21,13 @@ try {
   });
   const year = (i) => page.locator(ticks).nth(i).click();
 
-  // Replay: capital planner vs TTC baseline, seed 42, engine toronto-network-5.
+  // Replay: capital planner vs TTC baseline, seed 42, engine toronto-network-6.
   await page.goto(base);
   await page.waitForSelector(ticks, { timeout: 30000 });
   await page.waitForTimeout(2600);
   await page.screenshot({ path: shots + "/desk.png" });
-  assert.equal(await page.locator(".point").count(), 66);
+  // 70 stations: Lines 1 and 2, plus Line 4 (Sheppard-Yonge is shared with Line 1).
+  assert.equal(await page.locator(".point").count(), 70);
   assert.equal(await page.locator(ticks).count(), 30);
   assert.equal(await page.locator(".ol-stop").count(), 12);
   assert.match(await page.innerText("#choices"), /Ontario Line · under construction/);
@@ -73,7 +74,7 @@ try {
   const [download] = await Promise.all([page.waitForEvent("download"), page.click("#download")]);
   const exported = JSON.parse(fs.readFileSync(await download.path()));
   assert.equal(exported.current.frames.length, 30);
-  assert.equal(exported.current.version, "toronto-network-5");
+  assert.equal(exported.current.version, "toronto-network-6");
   assert.deepEqual(exported.current.config, exported.other.config);
   await page.keyboard.press("Escape");
 
@@ -127,7 +128,7 @@ try {
           ? { summary: "Stub plan: repair Line 1 first.", usage: { input: 6000, cached: 4000, output: 300, reasoning: 120 }, ms: 1500 }
           : {}),
         model: { provider: "ollama", name: op.name, digest: op.digest },
-        version: "toronto-network-5",
+        version: "toronto-network-6",
         system: "stub",
         promptDigest: "stub",
       },
@@ -200,7 +201,7 @@ try {
   await rs.goto(new URL("/research", base).href);
   assert.ok((await rs.locator("#board-current tbody tr").count()) >= 3);
   if (!(await rs.locator("#board-current tbody tr[data-ai='1']").count()))
-    assert.match(await rs.innerText("#no-ai"), /No AI model has run engine 5 yet/);
+    assert.match(await rs.innerText("#no-ai"), /No AI model has run engine 6 yet/);
   assert.match(await rs.innerText("#census-demand"), /2021 Census/);
   assert.equal(await rs.locator("#board-earlier tbody tr[data-ai='1']").count(), 3);
   const demo = await rs.getAttribute("#demo-video video", "src");
