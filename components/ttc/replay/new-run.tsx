@@ -71,6 +71,9 @@ export async function runModel(
 }
 
 export type Failure = { name: string; error: string };
+// Benchmark seeds: the chosen seed, then the next ones (wrapping inside the allowed range).
+export const seedsFrom = (seed: number, n: number) =>
+  Array.from({ length: n }, (_, k) => ((seed - 1 + k) % 999999) + 1);
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 const fields: Record<string, string> = {
@@ -101,11 +104,12 @@ export function NewRun({
   initial: Run["config"];
   onComplete: (result: Run | null, cfg: Run["config"], agent: string) => void;
   onSaved: (result: Run, cfg: Run["config"]) => void;
-  onBenchmark: (cfg: Run["config"], failures: Failure[]) => void;
+  onBenchmark: (cfg: Run["config"], failures: Failure[], seeds: number[]) => void;
 }) {
   const [mode, setMode] = React.useState<"single" | "benchmark">("single");
   const [choice, setChoice] = React.useState("planner");
   const [chosen, setChosen] = React.useState<string[]>([]);
+  const [repeats, setRepeats] = React.useState("3");
   const [values, setValues] = React.useState<Record<string, string>>(() =>
     Object.fromEntries(Object.keys(fields).map((k) => [k, String(initial[k])])),
   );
@@ -131,6 +135,7 @@ export function NewRun({
   const selected = ops?.operators.find((o) => o.id === choice);
   const years = +values.years || 0;
   const picks = ops?.operators.filter((o) => chosen.includes(o.id)) ?? [];
+  const n = Math.min(3, Math.max(1, Math.floor(+repeats) || 1));
   const billed = [...new Set(picks.filter((o) => o.hosted).map((o) => o.label))];
   const plans = [...new Set(picks.filter((o) => o.subscription).map((o) => o.label))];
   const planNote = (labels: string[]) =>
@@ -138,7 +143,7 @@ export function NewRun({
   const benchEstimate =
     picks.length < 2
       ? "Pick at least 2 AI models. For one model, use One operator."
-      : `Up to ${picks.length * years} model calls: ${picks.length} models × ${years} years, one call per model per year.` +
+      : `Up to ${picks.length * years * n} model calls: ${picks.length} models × ${n} run${n === 1 ? "" : "s"} (seeds ${seedsFrom(+values.seed || 1, n).join(", ")}) × ${years} years, one call per model per year.` +
         (billed.length
           ? ` Hosted calls are billed to the API keys on this machine (${billed.join(", ")}; about 6k input and up to 1.6k output tokens each).`
           : "") +
@@ -181,19 +186,24 @@ export function NewRun({
     abort.current = new AbortController();
     const signal = abort.current.signal;
     const failures: Failure[] = [];
-    for (const [m, op] of picked.entries()) {
-      const name = op.label + " · " + op.name;
-      try {
-        const result = await runModel(net, hist, cfg, op, signal, (y) =>
-          setProgress(`Model ${m + 1} of ${picked.length} · ${name} · year ${y} of ${cfg.years}…`),
-        );
-        onSaved(result, cfg);
-      } catch (err) {
-        if (signal.aborted) return;
-        failures.push({ name, error: message(err) });
+    const seeds = seedsFrom(cfg.seed, n);
+    for (const [k, seed] of seeds.entries())
+      for (const [m, op] of picked.entries()) {
+        const name = op.label + " · " + op.name + (n > 1 ? " · seed " + seed : "");
+        const run = { ...cfg, seed };
+        try {
+          const result = await runModel(net, hist, run, op, signal, (y) =>
+            setProgress(
+              `Run ${k + 1} of ${n} · model ${m + 1} of ${picked.length} · ${name} · year ${y} of ${cfg.years}…`,
+            ),
+          );
+          onSaved(result, run);
+        } catch (err) {
+          if (signal.aborted) return;
+          failures.push({ name, error: message(err) });
+        }
       }
-    }
-    onBenchmark(cfg, failures);
+    onBenchmark(cfg, failures, seeds);
   }
 
   const local = ops?.operators.filter((o) => o.provider === "ollama") ?? [];
@@ -236,6 +246,19 @@ export function NewRun({
               {o.name} · {o.hosted ? o.label + " · hosted" : o.subscription ? o.label : "local AI"}
             </label>
           ))}
+          <label className="field">
+            Runs per model · seeds {seedsFrom(+values.seed || 1, n).join(", ")}
+            <Input
+              id="p-runs"
+              type="number"
+              min={1}
+              max={3}
+              step={1}
+              value={repeats}
+              onChange={(e) => setRepeats(e.target.value)}
+              required
+            />
+          </label>
         </fieldset>
       ) : (
         <label className="field">
