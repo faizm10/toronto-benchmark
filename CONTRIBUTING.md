@@ -41,15 +41,21 @@ These come from the [coding guide](AGENTS.md). Please keep them:
 
 ## Adding a model run report
 
-Example runs live in [public/reports](public/reports), with their exports in [replays](replays).
+Example runs live in [public/reports](public/reports), with their exports in [replays](replays). The [research write-up](app/research/page.tsx) at `/research` is built only from these files and from non-AI baselines it recomputes.
 
-1. Run the model on the default scenario (seed 42, 30 years) from **New run** and export it with **Scores & export**.
-2. Save the export as `replays/<model>-<effort>-seed42.json`.
-3. Add a page `public/reports/<model>-<effort>.html` modelled on the existing ones. Include the engine, seed, CLI or provider, effort, prompt digest and score table. Take every claim from the export.
-4. Keep videos short (under about 40 seconds, a few MB), silent and captioned from the export. Add a poster image.
-5. Add the run to [public/reports/index.html](public/reports/index.html).
+1. From **New run**, run the model on the default scenario (engine `toronto-network-4`, seed 42, 30 years) with **Runs per model** set to 3. That is 90 model calls per model, on seeds 42, 43 and 44. Ask whoever pays for the API key or plan before you start.
+2. Export each run with **Scores & export** and save it as `replays/<model>-<effort>-seed<seed>.json`. Keep exports from earlier engines: they still replay and appear on `/research` under the earlier engine.
+3. Record a short video with `npm run dev` running in another terminal:
 
-State plainly that a single run on one seed isn't a ranking.
+   ```sh
+   node scripts/record.mjs replays/<model>-<effort>-seed42.json
+   ```
+
+   This plays the run in the app with local Chrome, adds captions taken only from the export, and writes `public/reports/<model>-<effort>-demo.mp4` (silent, under about 40 seconds) and `-poster.jpg`. It needs `ffmpeg` on your `PATH` and never calls a model. `node scripts/record.mjs --policy planner` records a non-AI policy on the default scenario instead. Options: `--speed 1|2|4`, `--name`, `--out`, and `URL` for a server outside http://127.0.0.1:3000.
+4. Optionally add a page `public/reports/<model>-<effort>.html` modelled on the existing ones, and link it from [public/reports/index.html](public/reports/index.html). Include the engine, seeds, CLI or provider, effort, prompt digest and score table. Take every claim from the export.
+5. Check `/research`: the new runs join the leaderboard, their stories come from the best-scoring run, and the video appears with them.
+
+State plainly that a few runs on a few seeds aren't a general ranking.
 
 ## Data
 
