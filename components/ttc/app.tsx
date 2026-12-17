@@ -31,7 +31,7 @@ import { Cite, Methods } from "./sources";
 import { LineBadge } from "./line-badge";
 import { Replay, type ReplayHandle } from "./replay/replay";
 import { Explorer } from "./history/explorer";
-import { fmt, stationXY, type History, type Network } from "@/lib/ttc";
+import { fmt, LINES, stationXY, type History, type Network } from "@/lib/ttc";
 import { ontarioLine } from "@/lib/engine/ontario.js";
 import type { XY } from "@/lib/map-engine";
 
@@ -90,7 +90,7 @@ function Shell({ data: { net, history }, legacy }: { data: Data; legacy: boolean
   const replay = React.useRef<ReplayHandle>(null);
   const canvas = React.useRef<HTMLElement>(null);
   const aside = React.useRef<HTMLElement>(null);
-  const lines = filter ? [filter] : [1, 2];
+  const lines: number[] = filter ? [filter] : [...LINES];
 
   const fit = React.useCallback(() => {
     const el = canvas.current;
@@ -152,8 +152,8 @@ function Shell({ data: { net, history }, legacy }: { data: Data; legacy: boolean
   const log = <Cite id="log" title="TTC Delay Data" date={"Jan – Oct " + year} />;
   const dataDots: Dot[] = React.useMemo(() => {
     if (sim) return [];
-    const grouped: Record<string, { n: 1 | 2; v: number | null | undefined }[]> = {};
-    for (const n of lines as (1 | 2)[])
+    const grouped: Record<string, { n: number; v: number | null | undefined }[]> = {};
+    for (const n of lines)
       for (const k of Object.keys(net[n].stations))
         (grouped[k] ??= []).push({
           n,
@@ -273,7 +273,7 @@ function Shell({ data: { net, history }, legacy }: { data: Data; legacy: boolean
                 />
                 <div id="tools" className="map-tools">
                   <div className="glass seg" id="lines" role="group" aria-label="Lines">
-                    {[0, 1, 2].map((l) => (
+                    {[0, ...LINES].map((l) => (
                       <button key={l} data-l={l} aria-pressed={filter === l} onClick={() => (setFilter(l), home())}>
                         {l ? (
                           <>
@@ -281,7 +281,7 @@ function Shell({ data: { net, history }, legacy }: { data: Data; legacy: boolean
                             Line {l}
                           </>
                         ) : (
-                          "Both lines"
+                          "All lines"
                         )}
                       </button>
                     ))}
