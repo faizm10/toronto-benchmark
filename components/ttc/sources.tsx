@@ -13,6 +13,8 @@ export const url = {
   city: "https://www.toronto.ca/legdocs/mmis/2026/te/bgrd/backgroundfile-261289.pdf#page=6",
   builds:
     "https://data.ontario.ca/dataset/aefd72d3-f67c-44ed-b017-b74e7ecd9258/resource/35dc5416-2b86-4a79-b3e6-acbfe004c81a/download/ontbuilds-all-20260914.csv",
+  census: "https://open.toronto.ca/dataset/neighbourhood-profiles/",
+  hoods: "https://open.toronto.ca/dataset/neighbourhoods/",
 } as const;
 export type SourceId = keyof typeof url;
 
@@ -116,6 +118,14 @@ export function Methods({ year, data, setup }: { year: number; data: History[str
         is not GTFS, not a verified alignment (the real route may differ) and not in service. The transfer stations use
         the real GTFS positions of Osgoode, Queen and Pape.
       </p>
+      <h3>Where people live</h3>
+      <p>
+        <Src id="census">Neighbourhood Profiles, 2021 Census</Src> gives the population of each of Toronto&apos;s 158
+        neighbourhoods, and <Src id="hoods">Neighbourhoods</Src> gives their boundaries. Engine 5 spreads each
+        neighbourhood&apos;s residents evenly over its area on a 500 m grid and values new stops by the residents within 800
+        m who have no station. These are residents, not riders: jobs and other destinations are not included, and the
+        Census was taken in spring 2021.
+      </p>
       <h3 id="setup">Mapbox setup</h3>
       <p>
         {setup}. Set <code>NEXT_PUBLIC_MAPBOX_TOKEN</code> (or the older <code>MAPBOX_PUBLIC_TOKEN</code>) in your
@@ -131,6 +141,10 @@ export function Methods({ year, data, setup }: { year: number; data: History[str
         ·{" "}
         <a href="/data/incidents.json" download>
           Incidents JSON ↓
+        </a>{" "}
+        ·{" "}
+        <a href="/data/demand.json" download>
+          Census residents JSON ↓
         </a>
       </p>
     </div>
