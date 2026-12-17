@@ -15,7 +15,18 @@ export const metrics: Record<string, [string, string, (x: number) => string]> = 
   budget: ["Budget balance", "CAD at year end", money],
   service: ["Service", "trips / weekday", whole],
   spending: ["Operating fund spend", "CAD / year", money],
+  // Engine 4 only
+  adjusted: ["Adjusted trips", "score · trips minus penalties", whole],
+  fare: ["Average fare", "CAD per trip", (x) => "$" + x.toFixed(2)],
+  revenue: ["Fare revenue", "CAD / year, paid next year", money],
+  share: ["Rider share", "% of commuter market", percent],
+  slowZones: ["Slow zones", "track sections below 40", whole],
+  debt: ["Debt", "CAD at year end", money],
+  penalty: ["Penalties", "trips / weekday deducted", whole],
 };
+// Metrics this run's engine reports.
+export const available = (r: Run) =>
+  Object.keys(metrics).filter((k) => r.frames[0]?.metrics[k] != null);
 export const scoreLabels: Record<string, string> = {
   completed: "Completed trips",
   service: "Service",
@@ -36,9 +47,12 @@ const providerNames: Record<string, string> = {
 export const label = (r: Run) =>
   (policies as Record<string, string>)[r.agent] ||
   (r.model ? (providerNames[r.model.provider ?? "ollama"] ?? r.model.provider) + " · " + r.model.name + (r.model.effort ? " · effort " + r.model.effort : "") : "AI operator");
+// Same settings apart from the seed: runs that a multi-seed benchmark averages together.
+export const sameScenario = (a: Run["config"], b: Run["config"]) =>
+  JSON.stringify({ ...a, seed: 0 }) === JSON.stringify({ ...b, seed: 0 });
 export const match = (a: Run, b: Run) =>
   JSON.stringify(a.config) === JSON.stringify(b.config) && a.version === b.version;
-export const legacyTag = (r: Run) => (r.version === version ? "" : " · " + r.version.replace("toronto-capital-", "v"));
+export const legacyTag = (r: Run) => (r.version === version ? "" : " · " + r.version.replace(/^toronto-[a-z]+-/, "v"));
 export const title = (r: Run, runs: Run[]) =>
   label(r) + " · S" + r.config.seed + (r.agent === "ai" ? " #" + (runs.indexOf(r) + 1) : "") + legacyTag(r);
 
