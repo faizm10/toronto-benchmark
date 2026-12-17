@@ -36,13 +36,17 @@
   <a href="/">← Toronto simulator</a>
   <h1>What the operators manage</h1>
   <p>
-    Toronto network model v4 (engine <code>toronto-network-4</code>) is an
-    illustrative planning exercise starting on Lines 1 and 2. It keeps every
-    rule of v3, including the seeded Ontario Line opening, and adds rider
-    choice, fares, track wear with slow zones, borrowing and an adjusted-trips
-    score, described under <a href="#engine-4">Engine 4</a>. Runs saved under
-    <code>toronto-capital-3</code> and <code>toronto-capital-2</code> still
-    replay exactly with their own engines; v2 has no Ontario Line. Each year from 2027, an operator sees the opening state,
+    Toronto network model v5 (engine <code>toronto-network-5</code>) is an
+    illustrative planning exercise starting on Lines 1 and 2. Engine 4 kept
+    every rule of v3, including the seeded Ontario Line opening, and added
+    rider choice, fares, track wear with slow zones, borrowing and an
+    adjusted-trips score, described under <a href="#engine-4">Engine 4</a>.
+    Engine 5 keeps all of that and values new stops from 2021 Census
+    residents, shows operators where unserved residents are, and lets them add
+    and close stops on their own lines (<a href="#engine-5">Engine 5</a>). Runs
+    saved under <code>toronto-network-4</code>, <code>toronto-capital-3</code>
+    and <code>toronto-capital-2</code> still replay exactly with their own
+    engines; v2 has no Ontario Line. Each year from 2027, an operator sees the opening state,
     demand, incidents, constraints and funding. It requests actions, the
     simulator checks them in order, then records the resulting year. The user
     chooses 2–30 years. A seed fixes identical external events across operators.
@@ -331,6 +335,73 @@
     costs about as much as the trips it would plausibly lose; they are not
     estimates of passenger harm. The six 0–100 ratios below are still reported
     for every engine.
+  </p>
+  <h2 id="engine-5">Engine 5: where people live, and editing stops</h2>
+  <p>
+    <strong>Residents.</strong> The 2021 Census of Population counts for
+    Toronto's 158 neighbourhoods (City of Toronto Neighbourhood Profiles, 25%
+    sample totals) are spread evenly over each neighbourhood's area on a 500 m
+    grid, built by <code>build_demand.py</code> into
+    <code>public/data/demand.json</code>. About 2.61 million of 2.76 million
+    residents fall inside the simulator's map; parts of east Scarborough and
+    the south Etobicoke shore are outside it. Even spreading ignores where
+    people live within a neighbourhood. Residents are not riders, and jobs,
+    schools and other destinations are not included, so downtown and other
+    employment areas look emptier than their trip demand. Spring 2021 also
+    fell during the pandemic, though total population changed far less than
+    commuting did.
+  </p>
+  <p>
+    <strong>Catchments.</strong> A grid cell is served when its centre is
+    within 800 m of a Line 1 or 2 station or of a stop on a live project
+    (anything not rejected, cancelled or removed). A new stop's catchment is
+    the residents of unserved cells within 800 m that are nearer to it than to
+    any other new stop on the same project, divided by the median residents
+    within 800 m of existing Line 1 and 2 stations, and capped at 2. Nominal
+    demand is 13,500 weekday trips per 1.0 of catchment, for new lines,
+    extensions and, in engine 5, infill stations. The seeded 0.75–1.25
+    location factor and growth then apply as before. Catchments are fixed
+    when a project is proposed or its stops change, so a later project never
+    counts residents an earlier live project already serves; if that earlier
+    project is later cancelled, the later one does not gain them back. The
+    Ontario Line's stations are not treated as serving residents.
+  </p>
+  <p>
+    <strong>What operators see.</strong> Each observation lists up to 60 blocks
+    of about 1 km with the most unserved residents, with their distance to the
+    nearest station or project stop, plus the reference count. The app can
+    draw the same blocks on the map.
+  </p>
+  <p>
+    <strong>Stop editing.</strong> <code>addstop</code> inserts a stop on an
+    operator's own new line or extension. Before commitment it redraws the
+    plan and voids the quote. During construction it adds $120M plus $230M per
+    added km to the build cost and opens with the line. On a built line it is
+    paid at once from capital and opens two years later, while the line's
+    train requirement (one per 1.67 km plus one) rises immediately.
+    <code>dropstop</code> closes a non-anchor stop permanently, with no refund;
+    built track stays. One stop edit per project per year, at most ten stops.
+    New lines and extensions may also start from a stop on the operator's own
+    committed or built line (<code>"projectId:stopIndex"</code>); an extension
+    must start at that line's first or last stop. Lines 1 and 2 cannot be
+    edited beyond the existing infill tool.
+  </p>
+  <p>
+    <strong>Capital planner.</strong> Under engine 5 the capital planner draws
+    its two rail lines from the demand map: it starts at the TTC station
+    nearest the largest unserved block and walks to the next largest block 0.8
+    to 3 km ahead without doubling back, up to four new stops. Once a line
+    runs, it appends one stop toward the largest nearby unserved block and
+    orders the extra trains in the same year. Its interchange and infill
+    projects are unchanged.
+  </p>
+  <p>
+    <strong>Model records.</strong> Each AI call asks for a public summary of
+    the year's plan (up to 600 characters) alongside the actions. Exports keep
+    it per year with the tokens the provider reported: input, cached input,
+    output and reasoning (where the provider separates it) and wall time.
+    Claude Code does not report reasoning separately. Private reasoning is
+    never requested or stored.
   </p>
   <h2>Operators and evaluation</h2>
   <p>
