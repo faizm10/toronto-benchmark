@@ -10,7 +10,10 @@ export type Project = {
   error?: string;
   expected: number;
   completed: number;
-  path: { name: string; xy: [number, number]; anchor: boolean }[];
+  path: { name: string; xy: [number, number]; anchor: boolean; ref?: string; from?: number }[];
+  // Engine 5: census catchment per added stop (1 = a typical existing station).
+  catchments?: number[];
+  census?: boolean;
   skipped?: number[];
   service: number;
   quote?: { build: number; trains: number; annual: number; duration: number; nominal: number };
