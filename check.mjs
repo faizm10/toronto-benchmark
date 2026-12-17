@@ -206,8 +206,9 @@ try {
   assert.equal(await rs.locator("#board-earlier tbody tr[data-ai='1']").count(), 3);
   const demo = await rs.getAttribute("#demo-video video", "src");
   assert.equal((await rs.request.get(new URL(demo, base).href)).headers()["content-type"], "video/mp4");
-  await rs.click('[role="tab"]:has-text("Opus")');
-  assert.match(await rs.innerText("[role=tabpanel]:not([hidden])"), /Scarborough North: proposed in 2027/);
+  // The engine 3 Opus run; current-engine AI runs have their own tabs above it.
+  await rs.click("#tab-v3-claude-opus-5-5-low-effort");
+  assert.match(await rs.innerText("#panel-v3-claude-opus-5-5-low-effort"), /Scarborough North: proposed in 2027/);
   await rs.setViewportSize({ width: 390, height: 844 });
   assert.equal(await rs.evaluate(() => document.documentElement.scrollWidth), 390);
   await rs.screenshot({ path: shots + "/research.png" });
