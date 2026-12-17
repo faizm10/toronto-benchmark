@@ -52,7 +52,7 @@ Example runs live in [public/reports](public/reports), with their exports in [re
    ```
 
    This plays the run in the app with local Chrome, adds captions taken only from the export, and writes `public/reports/<model>-<effort>-demo.mp4` (silent, under about 40 seconds) and `-poster.jpg`. It needs `ffmpeg` on your `PATH` and never calls a model. `node scripts/record.mjs --policy planner` records a non-AI policy on the default scenario instead. Options: `--speed 1|2|4`, `--name`, `--out`, and `URL` for a server outside http://127.0.0.1:3000.
-4. Optionally add a page `public/reports/<model>-<effort>.html` modelled on the existing ones, and link it from [public/reports/index.html](public/reports/index.html). Include the engine, seeds, CLI or provider, effort, prompt digest, reported tokens and score table. Take every claim from the export.
+4. Run `npm run reports`. [report.mjs](scripts/report.mjs) rewrites [public/reports/index.html](public/reports/index.html) and writes one plain-language page per export (`<model>-<effort>.html`, or `-seed<seed>.html` when a model has several exports): place, scorecard, projects, stories, refusals, tokens and caveats, each taken from the export or from the non-AI rules rerun on the same engine and seed. Don't edit those pages by hand; change [reports.js](lib/research/reports.js) instead. `npm test` fails when they are out of date.
 5. Check `/research`: the new runs join the leaderboard, their stories come from the best-scoring run, and the video appears with them.
 
 State plainly that a few runs on a few seeds aren't a general ranking.
