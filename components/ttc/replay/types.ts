@@ -39,7 +39,7 @@ export type LogEntry = {
   account?: string;
 };
 export type LineFrame = {
-  line: 1 | 2;
+  line: 1 | 2 | 4;
   riders: number;
   boardings: number;
   service: number;
