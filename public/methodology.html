@@ -36,15 +36,17 @@
   <a href="/">← Toronto simulator</a>
   <h1>What the operators manage</h1>
   <p>
-    Toronto network model v5 (engine <code>toronto-network-5</code>) is an
-    illustrative planning exercise starting on Lines 1 and 2. Engine 4 kept
+    Toronto network model v6 (engine <code>toronto-network-6</code>) is an
+    illustrative planning exercise on Lines 1, 2 and 4. Engine 6 adds Line 4
+    Sheppard to the operated network (<a href="#engine-6">Engine 6</a>);
+    earlier engines start on Lines 1 and 2 only. Engine 4 kept
     every rule of v3, including the seeded Ontario Line opening, and added
     rider choice, fares, track wear with slow zones, borrowing and an
     adjusted-trips score, described under <a href="#engine-4">Engine 4</a>.
     Engine 5 keeps all of that and values new stops from 2021 Census
     residents, shows operators where unserved residents are, and lets them add
     and close stops on their own lines (<a href="#engine-5">Engine 5</a>). Runs
-    saved under <code>toronto-network-4</code>, <code>toronto-capital-3</code>
+    saved under <code>toronto-network-5</code>, <code>toronto-network-4</code>, <code>toronto-capital-3</code>
     and <code>toronto-capital-2</code> still replay exactly with their own
     engines; v2 has no Ontario Line. Each year from 2027, an operator sees the opening state,
     demand, incidents, constraints and funding. It requests actions, the
@@ -402,6 +404,28 @@
     output and reasoning (where the provider separates it) and wall time.
     Claude Code does not report reasoning separately. Private reasoning is
     never requested or stored.
+  </p>
+  <h2 id="engine-6">Engine 6: Line 4 Sheppard</h2>
+  <p>
+    Engine 6 operates Line 4 Sheppard alongside Lines 1 and 2, with every rule
+    of engine 5. Its five stations, 457 weekday trips and shape come from the
+    same TTC GTFS feed; its 37,300 weekday boardings and station use from the
+    same ridership table; its 2026 incidents from delay records coded SHP
+    (records at "YONGE SHP" are Sheppard–Yonge). Operators can change its
+    service, repair it, renew its trains and renew its one track section like
+    the other lines.
+  </p>
+  <p>
+    Its starting conditions are scenario choices, as for Lines 1 and 2: four
+    four-car Toronto Rocket trains in service and six owned, a mean fleet age
+    of 12 years (Line 1's train family), $15M of outstanding work, and capacity
+    equal to twice weekday boardings, so it starts about half full. Its
+    operating cost is its share of train size in service (four 4-car trains
+    against the 56 + 48 six-car reference trains on Lines 1 and 2, 2.56%) of the
+    same $666M allocation, added on top of Lines 1 and 2, about $17M a year at
+    100% service. Funding is unchanged, so the default budget is slightly
+    tighter. Its boardings count toward the completed-trips target and its
+    stations serve Census residents. Scores are not comparable with engine 5.
   </p>
   <h2>Operators and evaluation</h2>
   <p>
