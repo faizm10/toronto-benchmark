@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { BarChart3, Database, Info, ListTree, Minus, Pause, Play, Plus, SkipBack, SkipForward, TriangleAlert, Trophy, X } from "lucide-react";
+import { BarChart3, Database, Info, ListTree, Minus, MousePointer2, Pause, Play, Plus, SkipBack, SkipForward, TriangleAlert, Trophy, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -19,7 +19,9 @@ import { NetworkLayer, type Dot } from "../network-layer";
 import { LineBadge } from "../line-badge";
 import { CapitalPlan, ProjectDetail, ProjectLayer, projectPoints } from "./projects";
 import { Report } from "./report";
-import { NewRun, type Failure } from "./new-run";
+import { NewRun, message, runModel, type Failure, type Operator } from "./new-run";
+import { FollowCard, FollowCursor, followSteps, requestTitle } from "./follow";
+import { modelName } from "@/lib/research/stories.js";
 import { BenchmarkSummary } from "./benchmark";
 import { DecisionTable } from "./decision-log";
 import { available, explain, label, loadRuns, match, metrics, pickerGroups, sameScenario, span, storageKey } from "./runs";
@@ -32,6 +34,9 @@ import type { LogEntry, Run } from "./types";
 // Provider family for the small logo beside the operator picker (non-AI policies get a signal).
 const families: Record<string, Family> = { anthropic: "anthropic", "claude-code": "anthropic", openai: "openai", codex: "openai", google: "google", xai: "xai" };
 const family = (r: Run): Family => (r.agent !== "ai" ? "policy" : (families[r.model?.provider ?? ""] ?? "local"));
+
+// Per-viewer convenience: whether Follow mode was left on. Not part of any run or export.
+const followKey = "ttc-follow-mode";
 
 // Line-wide load (demand ÷ capacity at the busiest point) in plain words.
 const crowd = (p: number) =>
@@ -87,18 +92,6 @@ type Modal =
   | null;
 
 export type ReplayHandle = { station: (k: string) => void; points: () => XY[] };
-
-// One-line label for any request, including engine 4 fare, track and borrowing.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function requestTitle(r: any, account?: string) {
-  if (r.type === "fare") return `Fare ${r.amount > 0 ? "+" : ""}${r.amount}¢`;
-  if (r.type === "track") return `L${r.line} · track section ${r.section} · ${r.method}`;
-  if (r.type === "borrow" || r.type === "repay") return `${r.type === "borrow" ? "Borrow" : "Repay"} $${r.amount}M`;
-  if (r.type === "addstop") return `${r.id} · add stop ${r.stop?.name ?? ""} at ${r.at}`;
-  if (r.type === "dropstop") return `${r.id} · drop stop ${r.at}`;
-  if (account) return `${r.type} · ${r.id ?? r.amount}`;
-  return `L${r.line} · ${r.type} ${r.amount}${r.type === "repair" ? "M CAD" : r.type === "service" ? " pts" : " trains"}`;
-}
 
 function Requests({ log }: { log: LogEntry[] }) {
   if (!log.length) return <p>No new requests. Existing service continues.</p>;
@@ -168,13 +161,67 @@ export function Replay({
   const [help, setHelp] = React.useState(false);
   const [storageFull, setStorageFull] = React.useState(false);
   const choices = React.useRef<HTMLDivElement>(null);
+  // Follow mode: a cursor walks through each year's requests in submitted order. Remembered
+  // per browser; storage can be blocked, so it falls back to off.
+  const [follow, setFollowState] = React.useState(() => {
+    try {
+      return localStorage.getItem(followKey) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const setFollow = (on: boolean) => {
+    setFollowState(on);
+    try {
+      localStorage.setItem(followKey, on ? "1" : "0");
+    } catch {}
+  };
+  const followRef = React.useRef(follow);
+  React.useEffect(() => {
+    followRef.current = follow;
+  }, [follow]);
+  const [step, setStep] = React.useState(0);
+  // A single AI run streaming onto the map. `back` is the run to return to if it stops.
+  const [live, setLive] = React.useState<{ name: string; years: number; year: number; back: Run; abort: AbortController; error?: string } | null>(null);
 
   const f = current.frames[Math.min(idx, current.frames.length - 1)];
   const of = other.frames[Math.min(idx, other.frames.length - 1)];
   const last = current.frames.length - 1;
 
+  const steps = React.useMemo(() => followSteps(current, f, net), [current, f, net]);
+  const at = Math.min(step, steps.length - 1);
+  // Per-step dwell: long enough to read, but a busy year never takes much more than 20 s at 1×.
+  const dwell = (steps[at]?.kind === "summary" ? 3200 : steps[at]?.kind === "idle" ? 1200 : Math.max(900, Math.min(2400, 20000 / steps.length))) / speed;
+
   React.useEffect(() => {
-    if (!playing) return;
+    if (!playing || !follow) return;
+    const t = setTimeout(() => {
+      if (at < steps.length - 1) return setStep(at + 1);
+      if (idx >= last) return setPlaying(false);
+      setIdx(idx + 1);
+      setStep(0);
+    }, dwell);
+    return () => clearTimeout(t);
+  }, [playing, follow, at, steps.length, idx, last, dwell]);
+
+  // Manual map moves and Escape pause following, so the camera never fights the user.
+  React.useEffect(() => {
+    if (!playing || !follow) return;
+    const stop = () => setPlaying(false);
+    const key = (e: KeyboardEvent) => e.key === "Escape" && stop();
+    const base = document.getElementById("base");
+    base?.addEventListener("pointerdown", stop);
+    base?.addEventListener("wheel", stop, { passive: true });
+    addEventListener("keydown", key);
+    return () => {
+      base?.removeEventListener("pointerdown", stop);
+      base?.removeEventListener("wheel", stop);
+      removeEventListener("keydown", key);
+    };
+  }, [playing, follow]);
+
+  React.useEffect(() => {
+    if (!playing || follow) return;
     const t = setInterval(() => {
       setIdx((i) => {
         if (i >= last) {
@@ -186,16 +233,31 @@ export function Replay({
       });
     }, 1500 / speed);
     return () => clearInterval(t);
-  }, [playing, speed, last]);
+  }, [playing, speed, last, follow]);
 
   const jump = (i: number) => {
     setPlaying(false);
     setIdx(Math.max(0, Math.min(last, i)));
+    setStep(0);
+  };
+  // Follow mode: one request back or forward, crossing into the neighbouring year.
+  const stepBy = (d: number) => {
+    setPlaying(false);
+    const k = at + d;
+    if (k >= 0 && k < steps.length) return setStep(k);
+    if (d > 0 && idx < last) {
+      setIdx(idx + 1);
+      setStep(0);
+    } else if (d < 0 && idx > 0) {
+      setIdx(idx - 1);
+      setStep(Number.MAX_SAFE_INTEGER);
+    }
   };
   const choose = (r: Run) => {
     setCurrent(r);
     setOther(null);
     setIdx(0);
+    setStep(0);
     setPlace("");
     setExpanded(false);
     setPlaying(false);
@@ -357,6 +419,7 @@ export function Replay({
       ? "Same as comparison"
       : (gap > 0 ? "+" : "−") + (display === percent ? size.toFixed(1) + " pts" : display(size)) + " vs comparison";
 
+  const who = current.agent === "ai" ? modelName(current, policies).split(" · ")[0] : label(current);
   const events = f.lines.filter((l) => l.event);
   const rejected = f.log.filter((a) => a.status === "Rejected").length;
 
@@ -385,6 +448,56 @@ export function Replay({
     if (storageFull) setModal({ kind: "report" });
   }
 
+  // One AI operator, watched on the map: each finished year replaces the view, newest year
+  // first. Nothing is saved until every year succeeds; a failed or cancelled run stays on
+  // screen, marked incomplete, until the viewer goes back.
+  async function watch(cfg: typeof defaults, op: Operator) {
+    if (live && !live.error) return;
+    const abort = new AbortController();
+    const back = live?.back ?? current;
+    pair(cfg, version);
+    setModal(null);
+    setPlaying(false);
+    setLive({ name: op.label + " · " + op.name, years: cfg.years, year: 1, back, abort });
+    try {
+      const result = await runModel(
+        net,
+        hist,
+        cfg,
+        op,
+        abort.signal,
+        (y) => setLive((l) => l && { ...l, year: y }),
+        (run) => {
+          const snap = { ...run, frames: [...run.frames] };
+          setCurrent(snap);
+          setOther(null);
+          setIdx(snap.frames.length - 1);
+          setStep(0);
+          setPlace("");
+          if (followRef.current) setPlaying(true);
+        },
+      );
+      setLive(null);
+      complete(result, cfg, "ai");
+      setIdx(result.frames.length - 1);
+    } catch (err) {
+      setPlaying(false);
+      setLive((l) => l && { ...l, error: abort.signal.aborted ? "Cancelled" : message(err) });
+    }
+  }
+  // Leaving the page stops a running model; later state updates are ignored.
+  const liveRef = React.useRef(live);
+  React.useEffect(() => {
+    liveRef.current = live;
+  }, [live]);
+  React.useEffect(() => () => liveRef.current?.abort.abort(), []);
+  const leave = () => {
+    if (!live) return;
+    live.abort.abort();
+    setLive(null);
+    choose(live.back);
+  };
+
   // After a model benchmark: replay the best-scoring run on its scenario, then show the summary page.
   function benchmarked(cfg: Run["config"], failures: Failure[], seeds: number[]) {
     for (const seed of seeds) pair({ ...cfg, seed }, version);
@@ -412,6 +525,42 @@ export function Replay({
       <DemandLayer frame={f} show={showDemand} />
       <SlowZoneLayer run={current} frame={f} />
       <ProjectLayer frame={f} onProject={(id, stop) => setModal({ kind: "project", id, stop })} />
+      {follow && steps[at] && <FollowCursor step={steps[at]} who={who} camera={playing || !!live} duration={Math.min(650, dwell * 0.45)} />}
+      {follow && steps[at] && !(tour && tour.run === current) && (
+        <FollowCard
+          step={steps[at]}
+          at={at}
+          total={steps.length}
+          year={f.year}
+          who={who}
+          ai={current.agent === "ai"}
+          summary={f.metadata?.summary}
+          onPrev={() => stepBy(-1)}
+          onNext={() => stepBy(1)}
+          onOpen={steps[at].project ? () => setModal({ kind: "project", id: steps[at].project! }) : undefined}
+          onClose={() => {
+            setFollow(false);
+            setPlaying(false);
+          }}
+        />
+      )}
+      {live && (
+        <div id="livebar" className="glass live-pill" role="status" data-state={live.error ? "stopped" : "running"}>
+          <i aria-hidden />
+          {live.error ? (
+            <span>
+              <b>{live.name}</b> stopped in year {live.year} of {live.years}: {live.error}. Partial run, not saved.
+            </span>
+          ) : (
+            <span>
+              <b>Live · {live.name}</b> · year {live.year} of {live.years} · waiting for its decision…
+            </span>
+          )}
+          <Button size="xs" variant={live.error ? "secondary" : "ghost"} id="livestop" onClick={leave}>
+            {live.error ? "Back to saved runs" : "Cancel"}
+          </Button>
+        </div>
+      )}
 
       {tour && tour.run === current && (
         <StoryMode
@@ -449,7 +598,13 @@ export function Replay({
           value={runs.indexOf(current)}
           onChange={(e) => choose(runs[+e.target.value])}
           className="min-w-0 flex-1"
+          disabled={!!live}
         >
+          {runs.indexOf(current) < 0 && (
+            <NativeSelectOption value={-1}>
+              {label(current)} · {live && !live.error ? "running" : "incomplete"}
+            </NativeSelectOption>
+          )}
           {pickerGroups(runs).map((g) => (
             <NativeSelectOptGroup key={g.key} label={g.label}>
               {g.options.map((o) => (
@@ -492,7 +647,7 @@ export function Replay({
             <span>TTC data</span>
           </Button>
         </div>
-        <Button size="sm" id="newrun" aria-label="New run" onClick={() => setModal({ kind: "setup" })}>
+        <Button size="sm" id="newrun" aria-label="New run" disabled={!!live && !live.error} onClick={() => setModal({ kind: "setup" })}>
           <Plus />
           <span>New run</span>
         </Button>
@@ -756,7 +911,13 @@ export function Replay({
             {f.year} <small>· simulated</small>
           </strong>
           <div className="flex items-center gap-0.5">
-            <Button variant="ghost" size="icon-sm" id="prev" aria-label="Previous year" onClick={() => jump(idx - 1)}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              id="prev"
+              aria-label={follow ? "Previous decision" : "Previous year"}
+              onClick={() => (follow ? stepBy(-1) : jump(idx - 1))}
+            >
               <SkipBack />
             </Button>
             <Button
@@ -766,17 +927,45 @@ export function Replay({
               aria-label={playing ? "Pause" : "Play"}
               onClick={() => {
                 if (playing) return setPlaying(false);
-                if (idx >= last) setIdx(0);
+                if (idx >= last && (!follow || at >= steps.length - 1)) {
+                  setIdx(0);
+                  setStep(0);
+                }
                 setPlaying(true);
               }}
             >
               {playing ? <Pause /> : <Play />}
             </Button>
-            <Button variant="ghost" size="icon-sm" id="next" aria-label="Next year" onClick={() => jump(idx + 1)}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              id="next"
+              aria-label={follow ? "Next decision" : "Next year"}
+              onClick={() => (follow ? stepBy(1) : jump(idx + 1))}
+            >
               <SkipForward />
             </Button>
             <Button variant="ghost" size="sm" id="speed" onClick={() => setSpeed(speed === 4 ? 1 : speed * 2)}>
               {speed}×
+            </Button>
+            <Button
+              variant={follow ? "secondary" : "ghost"}
+              size="sm"
+              id="follow"
+              aria-label="Follow the operator"
+              aria-pressed={follow}
+              title="Follow the operator: a cursor steps through each year's recorded requests"
+              onClick={() => {
+                const on = !follow;
+                setFollow(on);
+                setStep(0);
+                if (on && tour) setTour(null);
+                // Phones: the year panel covers the map, so fold it to show the cursor.
+                if (on && matchMedia("(max-width:800px)").matches) setFold(true);
+              }}
+            >
+              <MousePointer2 />
+              <span className="follow-label">Follow</span>
             </Button>
           </div>
           <div className="dock-selects">
@@ -937,6 +1126,7 @@ export function Replay({
                 onComplete={complete}
                 onSaved={(r, cfg) => save(r, cfg, "ai")}
                 onBenchmark={benchmarked}
+                onWatch={watch}
               />
             )}
             {modal?.kind === "summary" && (
