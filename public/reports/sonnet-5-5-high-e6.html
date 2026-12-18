@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Claude Sonnet 5.5 benchmark report</title>
-<meta name="description" content="Claude Sonnet 5.5 · high effort on the Toronto subway benchmark: 5th of 8, 1,258,037 adjusted trips a day." />
+<meta name="description" content="Claude Sonnet 5.5 · high effort on the Toronto subway benchmark: 6th of 9, 1,258,037 adjusted trips a day." />
 <link rel="stylesheet" href="report.css" />
 </head>
 <body>
@@ -13,13 +13,13 @@
 <header>
 <p class="kicker">Benchmark report · engine 6</p>
 <h1>Claude Sonnet 5.5 · high effort</h1>
-<p class="lede">Claude Sonnet 5.5 ran a simulated Toronto subway for 30 years (2027–2056). It came <strong>5th of 8</strong> operators, against four other AI models and three simple rules that saw the same events and budget.</p>
+<p class="lede">Claude Sonnet 5.5 ran a simulated Toronto subway for 30 years (2027–2056). It came <strong>6th of 9</strong> operators, against five other AI models and three simple rules that saw the same events and budget.</p>
 <p class="meta">Engine <code>toronto-network-6</code> · seed 42 · default funding and growth · run 17 Dec 2026 · Claude Code CLI on a Claude plan, no API key · effort high</p>
 </header>
 
 <section>
 <h2>The short version</h2>
-<ul class="verdict"><li><strong>It came 5th of 8</strong> with 1,258,037 adjusted trips a day. It beat two of the three simple rules but finished 8,095 adjusted trips a day behind the best one (Capital planner).</li><li><strong>Strongest on reliability:</strong> 97.4 out of 100, the top score of all eight.</li><li><strong>Furthest behind on room on board:</strong> 90.3 out of 100, against 99.1 for Rule operator (3rd of 8).</li><li><strong>It opened seven projects</strong> and spent $10.3B on construction and trains.</li><li><strong>The simulator refused 56 of its 359 requests</strong> (16%). A refused request changes nothing.</li></ul>
+<ul class="verdict"><li><strong>It came 6th of 9</strong> with 1,258,037 adjusted trips a day. It beat two of the three simple rules but finished 8,095 adjusted trips a day behind the best one (Capital planner).</li><li><strong>Strongest on reliability:</strong> 97.4 out of 100, 2nd of 9.</li><li><strong>Furthest behind on room on board:</strong> 90.3 out of 100, against 99.1 for Rule operator (3rd of 9).</li><li><strong>It opened seven projects</strong> and spent $10.3B on construction and trains.</li><li><strong>The simulator refused 56 of its 359 requests</strong> (16%). A refused request changes nothing.</li></ul>
 </section>
 
 <figure>
@@ -36,14 +36,14 @@ Your browser cannot play this video. <a href="sonnet-5-5-high-e6-demo.mp4">Downl
 <div class="scroll"><table class="card">
 <thead><tr><th class="t">Measure</th><th>Score</th><th>Rank</th><th class="t">Best in this field</th></tr></thead>
 <tbody>
-<tr class="me"><td class="t"><strong>Adjusted trips a day</strong><span class="note">Weekday trips minus penalties for deficits, heavy debt, slow zones and repair backlog. This is the ranking measure.</span></td><td>1,258,037</td><td>5th of 8</td><td class="t">1,339,504 · Claude Opus 5.5</td></tr>
-<tr class="me"><td class="t"><strong>Overall</strong><span class="note">The plain average of the six scores below.</span></td><td>92.3</td><td>1st of 8</td><td class="t">This model</td></tr>
-<tr><td class="t"><strong>Trips</strong><span class="note">Weekday trips the network carried, against a goal of 20% more riders than today.</span></td><td>91.2</td><td>5th of 8</td><td class="t">93.2 · Claude Opus 5.5</td></tr>
-<tr><td class="t"><strong>Trains run</strong><span class="note">Train trips that actually ran, against today's weekday timetable.</span></td><td>98.9</td><td>7th of 8</td><td class="t">99.7 · Grok 4.7</td></tr>
-<tr><td class="t"><strong>Room on board</strong><span class="note">100 means no line ran over capacity. Lower means more packed trains.</span></td><td>90.3</td><td>3rd of 8</td><td class="t">99.1 · Rule operator</td></tr>
-<tr><td class="t"><strong>Reliability</strong><span class="note">How much planned service ran without breakdowns, weighted by riders.</span></td><td>97.4</td><td>1st of 8</td><td class="t">This model</td></tr>
-<tr><td class="t"><strong>Money</strong><span class="note">100 means the operator never ended a year in the red.</span></td><td>100.0</td><td>1st of 8</td><td class="t">100.0 · Claude Opus 5.5</td></tr>
-<tr><td class="t"><strong>Repairs</strong><span class="note">How little repair work was left waiting. $1B of overdue work scores 0.</span></td><td>75.7</td><td>2nd of 8</td><td class="t">76.4 · Grok 4.6</td></tr>
+<tr class="me"><td class="t"><strong>Adjusted trips a day</strong><span class="note">Weekday trips minus penalties for deficits, heavy debt, slow zones and repair backlog. This is the ranking measure.</span></td><td>1,258,037</td><td>6th of 9</td><td class="t">1,339,504 · Claude Opus 5.5</td></tr>
+<tr class="me"><td class="t"><strong>Overall</strong><span class="note">The plain average of the six scores below.</span></td><td>92.3</td><td>2nd of 9</td><td class="t">92.6 · GPT-6 Astra</td></tr>
+<tr><td class="t"><strong>Trips</strong><span class="note">Weekday trips the network carried, against a goal of 20% more riders than today.</span></td><td>91.2</td><td>6th of 9</td><td class="t">93.2 · Claude Opus 5.5</td></tr>
+<tr><td class="t"><strong>Trains run</strong><span class="note">Train trips that actually ran, against today's weekday timetable.</span></td><td>98.9</td><td>8th of 9</td><td class="t">99.7 · GPT-6 Astra</td></tr>
+<tr><td class="t"><strong>Room on board</strong><span class="note">100 means no line ran over capacity. Lower means more packed trains.</span></td><td>90.3</td><td>3rd of 9</td><td class="t">99.1 · Rule operator</td></tr>
+<tr><td class="t"><strong>Reliability</strong><span class="note">How much planned service ran without breakdowns, weighted by riders.</span></td><td>97.4</td><td>2nd of 9</td><td class="t">97.7 · GPT-6 Astra</td></tr>
+<tr><td class="t"><strong>Money</strong><span class="note">100 means the operator never ended a year in the red.</span></td><td>100.0</td><td>1st of 9</td><td class="t">100.0 · Claude Opus 5.5</td></tr>
+<tr><td class="t"><strong>Repairs</strong><span class="note">How little repair work was left waiting. $1B of overdue work scores 0.</span></td><td>75.7</td><td>3rd of 9</td><td class="t">80.8 · GPT-6 Astra</td></tr>
 </tbody>
 </table></div>
 </section>
