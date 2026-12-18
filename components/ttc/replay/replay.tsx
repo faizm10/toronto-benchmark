@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { BarChart3, Database, Info, ListTree, Minus, MousePointer2, Pause, Play, Plus, SkipBack, SkipForward, TriangleAlert, Trophy, X } from "lucide-react";
+import { BarChart3, ChevronDown, ChevronUp, Database, Info, ListTree, Pause, Play, SkipBack, SkipForward, TriangleAlert, Trophy, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/components/ui/native-select";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Badge } from "@/components/ui/badge";
 import { LineChart } from "@/components/fabricui/chart";
 import { Scrubber, type ScrubberItem } from "@/components/fabricui/scrubber";
@@ -20,23 +20,16 @@ import { LineBadge } from "../line-badge";
 import { CapitalPlan, ProjectDetail, ProjectLayer, projectPoints } from "./projects";
 import { Report } from "./report";
 import { NewRun, message, runModel, type Failure, type Operator } from "./new-run";
-import { FollowCard, FollowCursor, followSteps, requestTitle } from "./follow";
-import { modelName } from "@/lib/research/stories.js";
+import { DecisionFeed, FollowCursor, followSteps, requestTitle } from "./follow";
+import { ModelGallery, runFamily, runModelName, runRunner } from "./gallery";
 import { BenchmarkSummary } from "./benchmark";
 import { DecisionTable } from "./decision-log";
-import { available, explain, label, loadRuns, match, metrics, pickerGroups, sameScenario, span, storageKey } from "./runs";
+import { available, explain, label, loadRuns, match, metrics, sameScenario, span, storageKey } from "./runs";
 import { SlowZoneLayer } from "./track";
 import { DemandLayer } from "./demand";
 import { StoryMode, storySteps, type StoryStep } from "./story-mode";
-import { ProviderLogo, type Family } from "@/components/research/provider-logo";
-import type { LogEntry, Run } from "./types";
-
-// Provider family for the small logo beside the operator picker (non-AI policies get a signal).
-const families: Record<string, Family> = { anthropic: "anthropic", "claude-code": "anthropic", openai: "openai", codex: "openai", google: "google", xai: "xai" };
-const family = (r: Run): Family => (r.agent !== "ai" ? "policy" : (families[r.model?.provider ?? ""] ?? "local"));
-
-// Per-viewer convenience: whether Follow mode was left on. Not part of any run or export.
-const followKey = "ttc-follow-mode";
+import { ProviderLogo } from "@/components/research/provider-logo";
+import type { CatalogEntry, LogEntry, Run } from "./types";
 
 // Line-wide load (demand ÷ capacity at the busiest point) in plain words.
 const crowd = (p: number) =>
@@ -87,7 +80,6 @@ function Guide({ current, other, onClose }: { current: Run; other: Run; onClose:
 type Modal =
   | { kind: "project"; id: string; stop?: number }
   | { kind: "report" }
-  | { kind: "setup" }
   | { kind: "summary"; scenario: Run; failures?: Failure[] }
   | null;
 
@@ -128,6 +120,7 @@ export function Replay({
   focus,
   fit,
   active = true,
+  catalog = [],
 }: {
   net: Network;
   hist: History;
@@ -137,6 +130,8 @@ export function Replay({
   focus: (xy: XY) => void;
   fit: () => void;
   active?: boolean;
+  // Checked-in AI runs (replays/), listed in the model gallery and loaded on demand.
+  catalog?: CatalogEntry[];
 }) {
   const [{ runs, existing, pair }] = React.useState(() => loadRuns(net, hist));
   const [, rerender] = React.useReducer((x: number) => x + 1, 0);
@@ -155,31 +150,32 @@ export function Replay({
   const [place, setPlace] = React.useState("");
   const [expanded, setExpanded] = React.useState(false);
   const [showDemand, setShowDemand] = React.useState(false);
+  // Phones start with the operator panel folded so the map and the decision feed show.
   const [fold, setFold] = React.useState(() => innerWidth <= 800);
+  const [tab, setTab] = React.useState<"models" | "run" | "network">("models");
+  // The Run tab mounts on first visit (it probes local models), then stays mounted so a
+  // benchmark keeps running while the viewer looks elsewhere.
+  const [runSeen, setRunSeen] = React.useState(false);
+  const [side, setSide] = React.useState<"decisions" | "plan">("decisions");
+  const [opening, setOpening] = React.useState<string | null>(null);
+  const loaded = React.useRef(new Map<string, Run>());
   const [modal, setModal] = React.useState<Modal>(null);
   const [log, setLog] = React.useState(false);
   const [help, setHelp] = React.useState(false);
   const [storageFull, setStorageFull] = React.useState(false);
-  const choices = React.useRef<HTMLDivElement>(null);
-  // Follow mode: a cursor walks through each year's requests in submitted order. Remembered
-  // per browser; storage can be blocked, so it falls back to off.
-  const [follow, setFollowState] = React.useState(() => {
-    try {
-      return localStorage.getItem(followKey) === "1";
-    } catch {
-      return false;
-    }
-  });
-  const setFollow = (on: boolean) => {
-    setFollowState(on);
-    try {
-      localStorage.setItem(followKey, on ? "1" : "0");
-    } catch {}
-  };
-  const followRef = React.useRef(follow);
+  // The timeline's height, as --dock-h on the canvas, so the phone feed sits just above it.
+  const dockRef = React.useRef<HTMLDivElement>(null);
   React.useEffect(() => {
-    followRef.current = follow;
-  }, [follow]);
+    const dock = dockRef.current;
+    const host = dock?.closest<HTMLElement>(".canvas");
+    if (!dock || !host) return;
+    const fitDock = () => host.style.setProperty("--dock-h", dock.offsetHeight + "px");
+    fitDock();
+    const ro = new ResizeObserver(fitDock);
+    ro.observe(dock);
+    return () => ro.disconnect();
+  }, [active]);
+  // The operator is always followed: a cursor walks through each year's requests in order.
   const [step, setStep] = React.useState(0);
   // A single AI run streaming onto the map. `back` is the run to return to if it stops.
   const [live, setLive] = React.useState<{ name: string; years: number; year: number; back: Run; abort: AbortController; error?: string } | null>(null);
@@ -194,7 +190,7 @@ export function Replay({
   const dwell = (steps[at]?.kind === "summary" ? 3200 : steps[at]?.kind === "idle" ? 1200 : Math.max(900, Math.min(2400, 20000 / steps.length))) / speed;
 
   React.useEffect(() => {
-    if (!playing || !follow) return;
+    if (!playing) return;
     const t = setTimeout(() => {
       if (at < steps.length - 1) return setStep(at + 1);
       if (idx >= last) return setPlaying(false);
@@ -202,11 +198,11 @@ export function Replay({
       setStep(0);
     }, dwell);
     return () => clearTimeout(t);
-  }, [playing, follow, at, steps.length, idx, last, dwell]);
+  }, [playing, at, steps.length, idx, last, dwell]);
 
   // Manual map moves and Escape pause following, so the camera never fights the user.
   React.useEffect(() => {
-    if (!playing || !follow) return;
+    if (!playing) return;
     const stop = () => setPlaying(false);
     const key = (e: KeyboardEvent) => e.key === "Escape" && stop();
     const base = document.getElementById("base");
@@ -218,29 +214,14 @@ export function Replay({
       base?.removeEventListener("wheel", stop);
       removeEventListener("keydown", key);
     };
-  }, [playing, follow]);
-
-  React.useEffect(() => {
-    if (!playing || follow) return;
-    const t = setInterval(() => {
-      setIdx((i) => {
-        if (i >= last) {
-          setPlaying(false);
-          return i;
-        }
-        if (i + 1 >= last) setPlaying(false);
-        return i + 1;
-      });
-    }, 1500 / speed);
-    return () => clearInterval(t);
-  }, [playing, speed, last, follow]);
+  }, [playing]);
 
   const jump = (i: number) => {
     setPlaying(false);
     setIdx(Math.max(0, Math.min(last, i)));
     setStep(0);
   };
-  // Follow mode: one request back or forward, crossing into the neighbouring year.
+  // One request back or forward, crossing into the neighbouring year.
   const stepBy = (d: number) => {
     setPlaying(false);
     const k = at + d;
@@ -267,6 +248,7 @@ export function Replay({
     setPlaying(false);
     setPlace(k);
     setFold(false);
+    setTab("network");
     setExpanded(false);
     const xy = stationXY(net, k);
     if (xy) focus(xy);
@@ -279,10 +261,47 @@ export function Replay({
   // Deep links from the research page: ?run=<export name> or ?run=planner|adaptive|fixed&seed=<n>, then
   // optional &year=<yyyy> and &focus=<project id or station key>, or &story=<story key> for story
   // mode. Exports load read-only from /replays and are never saved to this browser's run list.
+  // A checked-in export, loaded once and added to the run list (never saved to this browser).
+  async function openExport(file: string) {
+    const have = loaded.current.get(file);
+    if (have) return have;
+    const res = await fetch(`/replays/${file}.json`);
+    if (!res.ok) throw new Error(String(res.status));
+    const run = (await res.json()).current as Run;
+    if (!versions.includes(run.version)) throw new Error(run.version);
+    let r = runs.find((x) => x.agent === "ai" && x.version === run.version && x.created === run.created && label(x) === label(run));
+    if (!r) {
+      pair(run.config, run.version);
+      runs.push(run);
+      r = run;
+    }
+    loaded.current.set(file, r);
+    return r;
+  }
+  // Gallery: watch a checked-in run.
+  async function pick(file: string) {
+    if (live && !live.error) return;
+    setOpening(file);
+    try {
+      choose(await openExport(file));
+      rerender();
+    } catch {
+      toast.error("That run could not be opened.");
+    } finally {
+      setOpening(null);
+    }
+  }
+  const activeFile = [...loaded.current].find(([, r]) => r === current)?.[0] ?? null;
+
+  // With no deep link, open the best checked-in AI run on the current engine.
   React.useEffect(() => {
     const q = new URLSearchParams(location.search);
     const key = q.get("run") ?? q.get("operator");
-    if (!key || !/^[a-z0-9-]+$/.test(key)) return;
+    const top = catalog.find((c) => c.current);
+    if (!key || !/^[a-z0-9-]+$/.test(key)) {
+      if (top) pick(top.file);
+      return;
+    }
     let live = true;
     (async () => {
       let r: Run | undefined;
@@ -290,18 +309,7 @@ export function Replay({
         const cfg = { ...defaults, seed: Number(q.get("seed") ?? defaults.seed) };
         pair(cfg, version);
         r = runs.find((x) => x.agent === key && x.version === version && JSON.stringify(x.config) === JSON.stringify(cfg));
-      } else {
-        const res = await fetch(`/replays/${key}.json`);
-        if (!res.ok) throw new Error(String(res.status));
-        const run = (await res.json()).current as Run;
-        if (!versions.includes(run.version)) throw new Error(run.version);
-        r = runs.find((x) => x.agent === "ai" && x.version === run.version && x.created === run.created && label(x) === label(run));
-        if (!r) {
-          pair(run.config, run.version);
-          runs.push(run);
-          r = run;
-        }
-      }
+      } else r = await openExport(key);
       if (!live || !r) return;
       const run = r;
       choose(run);
@@ -419,7 +427,7 @@ export function Replay({
       ? "Same as comparison"
       : (gap > 0 ? "+" : "−") + (display === percent ? size.toFixed(1) + " pts" : display(size)) + " vs comparison";
 
-  const who = current.agent === "ai" ? modelName(current, policies).split(" · ")[0] : label(current);
+  const who = runModelName(current);
   const events = f.lines.filter((l) => l.event);
   const rejected = f.log.filter((a) => a.status === "Rejected").length;
 
@@ -458,6 +466,7 @@ export function Replay({
     pair(cfg, version);
     setModal(null);
     setPlaying(false);
+    setTab("models");
     setLive({ name: op.label + " · " + op.name, years: cfg.years, year: 1, back, abort });
     try {
       const result = await runModel(
@@ -474,7 +483,7 @@ export function Replay({
           setIdx(snap.frames.length - 1);
           setStep(0);
           setPlace("");
-          if (followRef.current) setPlaying(true);
+          setPlaying(true);
         },
       );
       setLive(null);
@@ -525,25 +534,7 @@ export function Replay({
       <DemandLayer frame={f} show={showDemand} />
       <SlowZoneLayer run={current} frame={f} />
       <ProjectLayer frame={f} onProject={(id, stop) => setModal({ kind: "project", id, stop })} />
-      {follow && steps[at] && <FollowCursor step={steps[at]} who={who} camera={playing || !!live} duration={Math.min(650, dwell * 0.45)} />}
-      {follow && steps[at] && !(tour && tour.run === current) && (
-        <FollowCard
-          step={steps[at]}
-          at={at}
-          total={steps.length}
-          year={f.year}
-          who={who}
-          ai={current.agent === "ai"}
-          summary={f.metadata?.summary}
-          onPrev={() => stepBy(-1)}
-          onNext={() => stepBy(1)}
-          onOpen={steps[at].project ? () => setModal({ kind: "project", id: steps[at].project! }) : undefined}
-          onClose={() => {
-            setFollow(false);
-            setPlaying(false);
-          }}
-        />
-      )}
+      {steps[at] && <FollowCursor step={steps[at]} who={who} camera={playing || !!live} duration={Math.min(650, dwell * 0.45)} />}
       {live && (
         <div id="livebar" className="glass live-pill" role="status" data-state={live.error ? "stopped" : "running"}>
           <i aria-hidden />
@@ -588,50 +579,7 @@ export function Replay({
           }}
         />
       )}
-      <div id="benchbar" className="glass bench-bar">
-        <span className="bench-logo">
-          <ProviderLogo family={family(current)} size={22} title="" />
-        </span>
-        <NativeSelect
-          id="run"
-          aria-label="Operator to watch"
-          value={runs.indexOf(current)}
-          onChange={(e) => choose(runs[+e.target.value])}
-          className="min-w-0 flex-1"
-          disabled={!!live}
-        >
-          {runs.indexOf(current) < 0 && (
-            <NativeSelectOption value={-1}>
-              {label(current)} · {live && !live.error ? "running" : "incomplete"}
-            </NativeSelectOption>
-          )}
-          {pickerGroups(runs).map((g) => (
-            <NativeSelectOptGroup key={g.key} label={g.label}>
-              {g.options.map((o) => (
-                <NativeSelectOption key={o.i} value={o.i}>
-                  {o.text}
-                </NativeSelectOption>
-              ))}
-            </NativeSelectOptGroup>
-          ))}
-        </NativeSelect>
-        <Button
-          variant={help ? "secondary" : "ghost"}
-          size="icon-sm"
-          id="help"
-          aria-label="How to read this"
-          aria-expanded={help}
-          aria-controls="guide"
-          onClick={() => {
-            setHelp(!help);
-            setFold(false);
-          }}
-        >
-          <Info />
-        </Button>
-      </div>
-      {/* Three quiet reading buttons in one group, then the single primary action. Text on
-          wide screens, icons on phones (ttc.css). */}
+      {/* Scores, Benchmark and TTC data share one quiet pill above the decision feed. */}
       <div id="benchActions" className="bench-actions">
         <div className="glass bench-group" role="group" aria-label="Results">
           <Button variant="ghost" size="sm" id="about" aria-label="Scores and methodology" onClick={() => setModal({ kind: "report" })}>
@@ -647,21 +595,100 @@ export function Replay({
             <span>TTC data</span>
           </Button>
         </div>
-        <Button size="sm" id="newrun" aria-label="New run" disabled={!!live && !live.error} onClick={() => setModal({ kind: "setup" })}>
-          <Plus />
-          <span>New run</span>
-        </Button>
       </div>
 
-      <div id="choices" ref={choices} className={"glass panel-card choices" + (fold ? " compact" : "")}>
-        <button id="fold" className="card-head" onClick={() => setFold(!fold)} aria-expanded={!fold}>
-          <span>
-            Simulated year {f.year} · {idx + 1} of {current.frames.length}
+      {/* Operator: who is running the subway, which AI run to watch, and how to start a new one. */}
+      <aside id="operator" className={"glass panel-card op-panel" + (fold ? " folded" : "")} aria-label="Operator">
+        <header className="op-head">
+          <span className="op-logo">
+            <ProviderLogo family={runFamily(current)} size={26} title="" />
           </span>
-          {fold ? <Plus className="size-3.5" /> : <Minus className="size-3.5" />}
-        </button>
-        {!fold && (
-          <div className="card-body">
+          <span className="op-who">
+            <small>{current.agent === "ai" ? "AI operator" : "Non-AI policy"}</small>
+            <b id="opname">{who}</b>
+            <small>
+              {[
+                current.agent === "ai" && current.model?.effort && "effort " + current.model.effort,
+                runRunner(current),
+                "seed " + current.config.seed,
+                live && runs.indexOf(current) < 0 ? (live.error ? "partial · not saved" : "running") : "",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </small>
+          </span>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            id="fold"
+            aria-expanded={!fold}
+            aria-controls="op-body"
+            aria-label={fold ? "Show operator panel" : "Hide operator panel"}
+            onClick={() => setFold(!fold)}
+          >
+            {fold ? <ChevronDown /> : <ChevronUp />}
+          </Button>
+        </header>
+        <div id="op-body" className="op-body" hidden={fold}>
+          <div className="seg-tabs" role="tablist" aria-label="Operator panel">
+            {(
+              [
+                ["models", "Models"],
+                ["run", "Run a model"],
+                ["network", "Network"],
+              ] as const
+            ).map(([k, t]) => (
+              <button
+                key={k}
+                type="button"
+                role="tab"
+                id={"tab-" + k}
+                aria-selected={tab === k}
+                aria-controls={"panel-" + k}
+                onClick={() => {
+                  setTab(k);
+                  if (k === "run") setRunSeen(true);
+                }}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <div role="tabpanel" id="panel-models" aria-labelledby="tab-models" className="op-scroll" hidden={tab !== "models"}>
+            <ModelGallery
+              catalog={catalog}
+              saved={runs.filter((r) => r.agent === "ai" && ![...loaded.current.values()].includes(r))}
+              current={current}
+              activeFile={activeFile}
+              opening={opening}
+              live={live}
+              onPick={pick}
+              onChoose={choose}
+              onRun={() => {
+                setTab("run");
+                setRunSeen(true);
+              }}
+            />
+          </div>
+          <div role="tabpanel" id="panel-run" aria-labelledby="tab-run" className="op-scroll" hidden={tab !== "run"}>
+            {runSeen && (
+              <NewRun
+                net={net}
+                hist={hist}
+                initial={current.config}
+                onComplete={complete}
+                onSaved={(r, cfg) => save(r, cfg, "ai")}
+                onBenchmark={benchmarked}
+                onWatch={watch}
+                locked={!!live && !live.error}
+              />
+            )}
+          </div>
+          <div role="tabpanel" id="panel-network" aria-labelledby="tab-network" className="op-scroll" hidden={tab !== "network"}>
+          <div id="choices" className="choices-body card-body">
+            <p className="op-year">
+              Simulated year {f.year} · {idx + 1} of {current.frames.length}
+            </p>
             {help && <Guide current={current} other={other} onClose={() => setHelp(false)} />}
             <h3>{place ? stationName(net, place) : "Network operations"}</h3>
             {f.lines
@@ -900,12 +927,51 @@ export function Replay({
               </Button>
             </div>
           </div>
-        )}
-      </div>
+          </div>
+        </div>
+      </aside>
 
-      <CapitalPlan frame={f} onProject={(id) => setModal({ kind: "project", id })} />
+      {/* What the operator did this year, always followed; story mode takes this place while open. */}
+      {!(tour && tour.run === current) && (
+        <aside id="feed" className="glass panel-card feed-panel" aria-label="What the operator did">
+          <div className="seg-tabs" role="tablist" aria-label="This year">
+            <button type="button" role="tab" id="tab-decisions" aria-selected={side === "decisions"} aria-controls="panel-decisions" onClick={() => setSide("decisions")}>
+              Decisions · {f.log.length}
+            </button>
+            <button type="button" role="tab" id="tab-plan" aria-selected={side === "plan"} aria-controls="panel-plan" onClick={() => setSide("plan")}>
+              Capital plan · {f.projects.length}
+            </button>
+          </div>
+          <div className="feed-sub">
+            <span>
+              <i aria-hidden data-ai={current.agent === "ai" || undefined} />
+              {current.agent === "ai" ? "Following " + who : who + " · non-AI"}
+            </span>
+            <span id="feed-step">
+              {f.year} · {at + 1}/{steps.length}
+            </span>
+          </div>
+          <div role="tabpanel" id="panel-decisions" aria-labelledby="tab-decisions" className="feed-scroll" hidden={side !== "decisions"}>
+            <DecisionFeed
+              steps={steps}
+              at={at}
+              year={f.year}
+              ai={current.agent === "ai"}
+              summary={f.metadata?.summary}
+              onPick={(k) => {
+                setPlaying(false);
+                setStep(k);
+              }}
+              onOpen={(id) => setModal({ kind: "project", id })}
+            />
+          </div>
+          <div role="tabpanel" id="panel-plan" aria-labelledby="tab-plan" className="feed-scroll" hidden={side !== "plan"}>
+            <CapitalPlan embedded frame={f} onProject={(id) => setModal({ kind: "project", id })} />
+          </div>
+        </aside>
+      )}
 
-      <div id="dock" className="glass dock">
+      <div id="dock" ref={dockRef} className="glass dock dock--replay">
         <div id="transport">
           <strong id="runname">
             {f.year} <small>· simulated</small>
@@ -915,8 +981,8 @@ export function Replay({
               variant="ghost"
               size="icon-sm"
               id="prev"
-              aria-label={follow ? "Previous decision" : "Previous year"}
-              onClick={() => (follow ? stepBy(-1) : jump(idx - 1))}
+              aria-label="Previous decision"
+              onClick={() => stepBy(-1)}
             >
               <SkipBack />
             </Button>
@@ -927,7 +993,7 @@ export function Replay({
               aria-label={playing ? "Pause" : "Play"}
               onClick={() => {
                 if (playing) return setPlaying(false);
-                if (idx >= last && (!follow || at >= steps.length - 1)) {
+                if (idx >= last && at >= steps.length - 1) {
                   setIdx(0);
                   setStep(0);
                 }
@@ -940,32 +1006,13 @@ export function Replay({
               variant="ghost"
               size="icon-sm"
               id="next"
-              aria-label={follow ? "Next decision" : "Next year"}
-              onClick={() => (follow ? stepBy(1) : jump(idx + 1))}
+              aria-label="Next decision"
+              onClick={() => stepBy(1)}
             >
               <SkipForward />
             </Button>
-            <Button variant="ghost" size="sm" id="speed" onClick={() => setSpeed(speed === 4 ? 1 : speed * 2)}>
+            <Button variant="ghost" size="sm" id="speed" aria-label={`Speed ${speed}×`} onClick={() => setSpeed(speed === 8 ? 1 : speed * 2)}>
               {speed}×
-            </Button>
-            <Button
-              variant={follow ? "secondary" : "ghost"}
-              size="sm"
-              id="follow"
-              aria-label="Follow the operator"
-              aria-pressed={follow}
-              title="Follow the operator: a cursor steps through each year's recorded requests"
-              onClick={() => {
-                const on = !follow;
-                setFollow(on);
-                setStep(0);
-                if (on && tour) setTour(null);
-                // Phones: the year panel covers the map, so fold it to show the cursor.
-                if (on && matchMedia("(max-width:800px)").matches) setFold(true);
-              }}
-            >
-              <MousePointer2 />
-              <span className="follow-label">Follow</span>
             </Button>
           </div>
           <div className="dock-selects">
@@ -1017,6 +1064,7 @@ export function Replay({
               onClick={() => {
                 setHelp(!help);
                 setFold(false);
+                setTab("network");
               }}
             >
               <Info />
@@ -1095,11 +1143,9 @@ export function Replay({
           <DialogTitle className="sr-only">
             {modal?.kind === "project"
               ? "Project detail"
-              : modal?.kind === "setup"
-                ? "New simulation"
-                : modal?.kind === "summary"
-                  ? "Benchmark summary"
-                  : "Simulation report"}
+              : modal?.kind === "summary"
+                ? "Benchmark summary"
+                : "Simulation report"}
           </DialogTitle>
           <div id="instructions">
             {storageFull && modal?.kind === "report" && <p>Browser storage full. Export this session before leaving.</p>}
@@ -1116,17 +1162,6 @@ export function Replay({
                   setModal(null);
                   onSources();
                 }}
-              />
-            )}
-            {modal?.kind === "setup" && (
-              <NewRun
-                net={net}
-                hist={hist}
-                initial={current.config}
-                onComplete={complete}
-                onSaved={(r, cfg) => save(r, cfg, "ai")}
-                onBenchmark={benchmarked}
-                onWatch={watch}
               />
             )}
             {modal?.kind === "summary" && (
