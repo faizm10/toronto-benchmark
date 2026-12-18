@@ -97,6 +97,10 @@ try {
   assert.equal(await page.getAttribute("#play", "aria-label"), "Play");
   await page.click("#speed");
   await page.selectOption("#measure", "backlog");
+  assert.deepEqual(await page.$$eval("#window option", (o) => o.map((x) => x.value)), ["0", "25", "20", "15", "10", "5", "2"]);
+  await page.selectOption("#window", "15");
+  await page.waitForTimeout(400);
+  assert.equal(await page.locator("#chart .ch-table tr:has(td)").count(), 15);
   await page.selectOption("#window", "5");
   await page.waitForTimeout(400);
   assert.equal(await page.locator("#chart .ch-table tr:has(td)").count(), 5);
@@ -191,6 +195,10 @@ try {
   await bench.waitForFunction(() => !document.querySelector("#connection").textContent.startsWith("Looking"));
   await bench.check(`input[name="model"][value="${plan.id}"]`);
   assert.match(await bench.innerText("#estimate"), /through the claude tool\. Claude subscription calls use your plan's usage limits/);
+  // Horizon presets set the years field and the call estimate.
+  await bench.check("#horizon-5");
+  assert.equal(await bench.inputValue("#p-years"), "5");
+  assert.match(await bench.innerText("#estimate"), /Up to 5 calls/);
   assert.match(await bench.textContent("#connection"), /Your subscription: Claude subscription · CLI found/);
   assert.match(await bench.textContent("#connection"), /Local · Ollama: Ollama running · 3 models/);
   await bench.check("#mode-benchmark");
@@ -198,6 +206,8 @@ try {
   assert.ok(await bench.isDisabled("#start"));
   for (const o of fake) await bench.check(`#models input[value="${o.id}"]`);
   await bench.fill("#p-years", "3");
+  // A length that isn't a preset leaves the preset row unselected.
+  assert.equal(await bench.locator('input[name="horizon"]:checked').count(), 0);
   await bench.fill("#p-seed", "7");
   assert.match(await bench.innerText("#estimate"), /Up to 27 model calls: 3 models × 3 runs \(seeds 7, 8, 9\)/);
   await bench.check(`#models input[value="${plan.id}"]`);
