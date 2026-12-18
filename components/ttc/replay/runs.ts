@@ -40,6 +40,7 @@ const providerNames: Record<string, string> = {
   anthropic: "Anthropic",
   openai: "OpenAI",
   google: "Google",
+  xai: "xAI",
   "claude-code": "Claude subscription",
   codex: "ChatGPT subscription",
 };
