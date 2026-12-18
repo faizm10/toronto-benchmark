@@ -16,7 +16,7 @@ For a portable brief and reproducible example, read [HANDOFF.md](HANDOFF.md). Fo
 | Ontario Line geometry and opening assumption | `lib/engine/ontario.js` | `simulator.js` (`ontarioOpening`), `network-layer.tsx`, `data-panel.tsx` |
 | Proposal geometry, staging, financial draws, scripted planner, Census catchments, stop editing | `lib/engine/capital.js` | `components/ttc/replay/projects.tsx`, `demand.tsx`, `lib/server/operator.js`, `OPERATOR.md` |
 | Map, TTC data and station details | `components/ttc/app.tsx`, `lib/map-engine.ts`, `components/ttc/data-panel.tsx`, `components/ttc/sources.tsx` | `network-layer.tsx`, `app/ttc.css` |
-| Simulation timeline and projects | `components/ttc/replay/replay.tsx`, `projects.tsx`, `runs.ts` | Fabric Kit `Scrubber`, `LineChart`, `DataTable`, `check.mjs` |
+| Simulation timeline, projects, Follow mode and live runs | `components/ttc/replay/replay.tsx`, `projects.tsx`, `follow.tsx`, `runs.ts` | Fabric Kit `Scrubber`, `LineChart`, `DataTable`, `check.mjs` |
 | Model inference (Ollama and hosted providers), usage and yearly summaries | `lib/server/operator.js`, `lib/server/subscriptions.js`, `lib/server/guard.ts`, `app/api/bench/*` | `lib/server/providers.test.js`, `new-run.tsx` identity checks, `model-card.tsx`, `lib/engine/summary.js` `usage()`, `.env.example` |
 | Benchmark reports in `public/reports` (generated) | `lib/research/reports.js`, `scripts/report.mjs` (`npm run reports`) | `lib/research/reports.test.js`, `public/reports/report.css`, `lib/research/stories.js` |
 | Historical review challenge | `lib/engine/bench.js`, `components/ttc/history/explorer.tsx`, `lib/server/runner.js` | `lib/engine/public-run.json`, `/simulation?history=1` |
