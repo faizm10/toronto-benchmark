@@ -31,6 +31,9 @@ import { StoryMode, storySteps, type StoryStep } from "./story-mode";
 import { ProviderLogo } from "@/components/research/provider-logo";
 import type { CatalogEntry, LogEntry, Run } from "./types";
 
+// Chart windows in years, centred on the selected year. Only those shorter than the run are offered.
+const windows = [25, 20, 15, 10, 5, 2];
+
 // Line-wide load (demand ÷ capacity at the busiest point) in plain words.
 const crowd = (p: number) =>
   p >= 100 ? ["over capacity", "over"] : p >= 90 ? ["near capacity", "high"] : p >= 75 ? ["busy", "mid"] : ["room to spare", "low"];
@@ -146,7 +149,7 @@ export function Replay({
   const [playing, setPlaying] = React.useState(false);
   const [speed, setSpeed] = React.useState(1);
   const [measure, setMeasure] = React.useState("completed");
-  const [range, setRange] = React.useState(30);
+  const [range, setRange] = React.useState(0);
   const [place, setPlace] = React.useState("");
   const [expanded, setExpanded] = React.useState(false);
   const [showDemand, setShowDemand] = React.useState(false);
@@ -371,7 +374,8 @@ export function Replay({
   const measures = available(current);
   const shown = measures.includes(measure) ? measure : "completed";
   const [metric, unit, display] = metrics[shown];
-  const count = Math.min(range, current.frames.length);
+  // 0 means the whole run, however long its horizon.
+  const count = Math.min(range || current.frames.length, current.frames.length);
   const offset = Math.min(Math.max(0, idx - Math.floor(count / 2)), current.frames.length - count);
   const labels = React.useMemo(
     () => current.frames.slice(offset, offset + count).map((fr) => String(fr.year)),
@@ -1032,9 +1036,14 @@ export function Replay({
             <label className="dock-field">
               <span>Range</span>
               <NativeSelect size="sm" id="window" aria-label="Time range" value={range} onChange={(e) => setRange(+e.target.value)}>
-                <NativeSelectOption value={30}>All years</NativeSelectOption>
-                <NativeSelectOption value={10}>10 years</NativeSelectOption>
-                <NativeSelectOption value={5}>5 years</NativeSelectOption>
+                <NativeSelectOption value={0}>All years</NativeSelectOption>
+                {windows
+                  .filter((w) => w < current.frames.length || w === range)
+                  .map((w) => (
+                    <NativeSelectOption key={w} value={w}>
+                      {w} years
+                    </NativeSelectOption>
+                  ))}
               </NativeSelect>
             </label>
             <label className="dock-field">
