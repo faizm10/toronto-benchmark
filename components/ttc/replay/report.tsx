@@ -189,7 +189,7 @@ export function Report({
         pairs or peak loads. The exercise neither runs TTC service nor measures operator safety.
       </p>
       <p>
-        <a href="/methodology.html" target="_blank">
+        <a href="/research/methodology" target="_blank">
           Simulator formulas & limits ↗
         </a>{" "}
         · <a href="/?history=1">Historical review challenge ↗</a> ·{" "}
