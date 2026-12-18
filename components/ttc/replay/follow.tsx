@@ -1,7 +1,6 @@
 "use client";
 
 import * as React from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMap } from "../map-canvas";
 import { money, stationXY, type Network } from "@/lib/ttc";
@@ -37,12 +36,45 @@ export type FollowStep = {
 
 const mid = (path: XY[]) => path[Math.floor((path.length - 1) / 2)] ?? null;
 
+// Plain-language headline for a request, using the project and track names the viewer sees.
+const verbs: Record<string, string> = {
+  propose: "Propose",
+  revise: "Revise",
+  quote: "Get a quote for",
+  commit: "Commit to building",
+  pause: "Pause",
+  resume: "Resume",
+  cancel: "Cancel",
+  equip: "Order trains for",
+  dispatch: "Start service on",
+  pattern: "Change the stopping pattern on",
+  maintain: "Maintain",
+  close: "Close",
+  remove: "Remove",
+};
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function headline(r: any, run: Run, frame: Frame, line: number, account?: string) {
+  const project = typeof r.id === "string" ? (frame.projects.find((p) => p.id === r.id)?.name ?? r.name ?? r.id) : null;
+  const amount = Number(r.amount);
+  if (r.type === "service" && line >= 0) return `Line ${r.line} service ${amount >= 0 ? "+" : "−"}${Math.abs(amount)}%`;
+  if (r.type === "repair" && line >= 0) return `Line ${r.line} repairs · $${amount}M`;
+  if (r.type === "renew" && line >= 0) return `Line ${r.line} · order ${amount} replacement train${amount === 1 ? "" : "s"}`;
+  if (r.type === "track" && line >= 0) {
+    const name = run.initial?.lines?.[line]?.sections?.[r.section]?.name;
+    return `Line ${r.line} track renewal${name ? " · " + name : ""}${r.method ? " (" + r.method + ")" : ""}`;
+  }
+  if (r.type === "addstop" && project) return `Add ${r.stop?.name ?? "a stop"} to ${project}`;
+  if (r.type === "dropstop" && project) return `Drop a stop from ${project}`;
+  if (project && verbs[r.type]) return `${verbs[r.type]} ${project}`;
+  return r.type ? requestTitle(r, account) : "Invalid request";
+}
+
 // The year's requests as cursor stops, then the model's public summary if it gave one.
 export function followSteps(run: Run, frame: Frame, net: Network): FollowStep[] {
   const steps = frame.log.map((entry): FollowStep => {
     const r = entry.request ?? {};
-    const title = r.type ? requestTitle(r, entry.account) : "Invalid request";
     const line = frame.lines.findIndex((l) => l.line === r.line);
+    const title = headline(r, run, frame, line, entry.account);
     const stations = line >= 0 ? net[r.line]?.stations : undefined;
     if (r.type === "track" && stations) {
       const keys: string[] = run.initial?.lines?.[line]?.sections?.[r.section]?.keys ?? [];
@@ -78,13 +110,15 @@ const rejected = (s?: FollowStep) => s?.entry?.status === "Rejected";
 type Pt = { x: number; y: number };
 
 // Screen point for a step, relative to the map container. Placeless steps park at the
-// right edge of the year panel, which holds the budget and finance detail.
+// right edge of the operator panel, whose Network tab holds the budget and finance detail.
 function locate(proj: NonNullable<ReturnType<typeof useMap>["proj"]>, s: FollowStep): Pt {
   if (s.xy) return proj.xy(s.xy);
   const base = document.getElementById("base")?.getBoundingClientRect();
-  const panel = document.getElementById("choices")?.getBoundingClientRect();
+  const panel = document.getElementById("operator")?.getBoundingClientRect();
   if (!base) return { x: 80, y: 120 };
   if (!panel || panel.width === 0) return { x: Math.max(0, -base.left) + 96, y: 140 };
+  // Phones: the panel spans the screen, so park just below it instead of beside it.
+  if (panel.width > innerWidth * 0.6) return { x: panel.left - base.left + 48, y: panel.bottom - base.top + 10 };
   return { x: panel.right - base.left + 6, y: panel.top - base.top + 18 };
 }
 
@@ -101,14 +135,12 @@ function clearArea(): { left: number; top: number; right: number; bottom: number
   let top = Math.max(base.top, 0) + 24;
   let bottom = Math.min(base.bottom, innerHeight) - 24;
   const mid = (left + right) / 2;
-  const choices = box("choices");
-  if (choices && choices.right < mid + 80) left = Math.max(left, choices.right + 24);
-  for (const id of ["program", "follow-card"]) {
+  const panel = box("operator");
+  if (panel && panel.right < mid + 80) left = Math.max(left, panel.right + 24);
+  for (const id of ["feed", "benchActions"]) {
     const r = box(id);
     if (r && r.left > mid - 80) right = Math.min(right, r.left - 24);
   }
-  const bar = box("benchbar");
-  if (bar) top = Math.max(top, bar.bottom + 24);
   const dock = box("dock");
   if (dock) bottom = Math.min(bottom, dock.top - 24);
   if (right - left < 160 || bottom - top < 140) {
@@ -202,112 +234,79 @@ export function FollowCursor({ step, who, camera, duration }: { step: FollowStep
   );
 }
 
-// The caption for the current step: what was asked, the engine's verdict and the public reason.
-export function FollowCard({
-  step,
+// The decision feed: every request of the year in submitted order, the current one open
+// with the engine's verdict, the money and the public reason, then the public summary.
+export function DecisionFeed({
+  steps,
   at,
-  total,
   year,
-  who,
   ai,
   summary,
-  onPrev,
-  onNext,
+  onPick,
   onOpen,
-  onClose,
 }: {
-  step: FollowStep;
+  steps: FollowStep[];
   at: number;
-  total: number;
   year: number;
-  who: string;
   ai: boolean;
   summary?: string;
-  onPrev: () => void;
-  onNext: () => void;
-  onOpen?: () => void;
-  onClose: () => void;
+  onPick: (k: number) => void;
+  onOpen: (project: string) => void;
 }) {
-  const [bottom, setBottom] = React.useState<number | null>(null);
-  // Sit just above the timeline dock, whatever its current height.
+  const list = React.useRef<HTMLOListElement>(null);
+  // Keep the open row in view inside the list without scrolling the page.
   React.useEffect(() => {
-    const dock = document.querySelector<HTMLElement>(".dock");
-    if (!dock) return;
-    const fit = () => setBottom(dock.offsetHeight + 24);
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(dock);
-    return () => ro.disconnect();
-  }, []);
-  const e = step.entry;
-  const r = e?.request ?? {};
+    const box = list.current;
+    const row = box?.querySelector<HTMLElement>("[data-current]");
+    if (!box || !row) return;
+    const top = row.offsetTop - box.offsetTop;
+    if (top < box.scrollTop || top + row.offsetHeight > box.scrollTop + box.clientHeight)
+      box.scrollTo({ top: Math.max(0, top - 8), behavior: reducedMotion() ? "auto" : "smooth" });
+  }, [at, year]);
   return (
-    <section
-      id="follow-card"
-      className="glass follow-card"
-      aria-labelledby="follow-card-title"
-      style={bottom != null ? { bottom } : undefined}
-      onKeyDown={(ev) => {
-        if (ev.key === "ArrowRight") onNext();
-        if (ev.key === "ArrowLeft") onPrev();
-      }}
-    >
-      <header className="follow-card__head">
-        <span className="follow-card__mode">
-          <i aria-hidden />
-          Following {who}
-        </span>
-        <span className="follow-card__step" aria-label={`Step ${at + 1} of ${total} in ${year}`}>
-          {year} · {at + 1}/{total}
-        </span>
-        <Button variant="ghost" size="icon-sm" aria-label="Stop following" onClick={onClose}>
-          <X />
-        </Button>
-      </header>
-      <div aria-live="polite" className="follow-card__body">
-        {step.kind === "summary" ? (
-          <>
-            <h2 id="follow-card-title">{ai ? "Its public summary" : "Year summary"}</h2>
-            <p className="follow-card__reason">{summary}</p>
-          </>
-        ) : step.kind === "idle" ? (
-          <>
-            <h2 id="follow-card-title">No new requests</h2>
-            <p className="follow-card__reason">Existing service continues.</p>
-          </>
-        ) : (
-          <>
-            <p className="follow-card__status">
-              <b className={e?.status === "Rejected" ? "reject" : "ok"}>{e?.status}</b>
-              {step.kind === "finance" && <span>No map location · budget</span>}
-            </p>
-            <h2 id="follow-card-title">{step.title}</h2>
-            <p className="follow-card__reason">{r.reason || "No explanation supplied"}</p>
-            <small className="follow-card__effect">
-              {e?.decision}. {e?.effect}. Quote {e?.quote == null ? "—" : money(e.quote)} · Applied {money(e?.cost ?? 0)}
-            </small>
-          </>
-        )}
-      </div>
-      <footer className="follow-card__foot">
-        <Button variant="secondary" size="sm" id="follow-prev" onClick={onPrev}>
-          <ChevronLeft />
-          Prev
-        </Button>
-        {onOpen && (
-          <Button variant="ghost" size="sm" id="follow-open" onClick={onOpen}>
-            Open project
-          </Button>
-        )}
-        <Button size="sm" id="follow-next" onClick={onNext}>
-          Next
-          <ChevronRight />
-        </Button>
-      </footer>
-      <p className="follow-card__note">
-        Replaying recorded decisions · simulated.{" "}
-        {ai ? "Public rationale only, no private reasoning." : "Rule-based policy, not AI."}
+    <div id="decisions" className="feed">
+      <ol ref={list} className="feed-list" aria-label={`Requests in ${year}, in submitted order`}>
+        {steps.map((s, k) => {
+          const e = s.entry;
+          const open = k === at;
+          return (
+            <li key={k} data-current={open || undefined} data-kind={s.kind} data-rejected={rejected(s) || undefined}>
+              <button type="button" className="feed-row" aria-current={open ? "step" : undefined} onClick={() => onPick(k)}>
+                <i aria-hidden />
+                <span className="feed-title">
+                  {s.kind === "summary" ? (ai ? `${year} plan · public summary` : `${year} summary`) : s.title}
+                </span>
+                {e && <small className={e.status === "Rejected" ? "reject" : "ok"}>{e.status}</small>}
+              </button>
+              {open && (
+                <div className="feed-detail" aria-live="polite">
+                  {s.kind === "summary" ? (
+                    <p>{summary}</p>
+                  ) : s.kind === "idle" ? (
+                    <p>Existing service continues.</p>
+                  ) : (
+                    <>
+                      <p>{e?.request?.reason || "No explanation supplied"}</p>
+                      <small>
+                        {s.kind === "finance" ? "Budget · no map location. " : ""}
+                        {e?.decision}. {e?.effect}. Quote {e?.quote == null ? "—" : money(e.quote)} · Applied {money(e?.cost ?? 0)}
+                      </small>
+                      {s.project && (
+                        <Button variant="secondary" size="xs" className="self-start" onClick={() => onOpen(s.project!)}>
+                          Open project
+                        </Button>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <p className="feed-note">
+        Replaying recorded decisions · simulated. {ai ? "Public rationale only, no private reasoning." : "Rule-based policy, not AI."}
       </p>
-    </section>
+    </div>
   );
 }
