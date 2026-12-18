@@ -1424,7 +1424,8 @@ i[data-n="5"],
   color: var(--rs-dim);
   cursor: pointer;
 }
-.rs-seg button[aria-selected="true"] {
+.rs-seg button[aria-selected="true"],
+.rs-seg button[aria-checked="true"] {
   color: var(--rs-cream-ink);
   background: var(--rs-cream);
 }
@@ -1670,5 +1671,457 @@ i[data-n="5"],
   }
   .rs-run-links {
     margin-left: 0;
+  }
+}
+
+/* ======================= Phase 3: charts ======================= */
+.rs-headline {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 18px 40px;
+  align-items: center;
+  margin-bottom: 32px;
+}
+.rs-headline .rs-lede {
+  margin: 0;
+}
+.rs-measure {
+  max-width: 700px;
+  margin-bottom: 18px;
+}
+.rs-fig {
+  margin: 0;
+  min-width: 0;
+}
+.rs-fig > figcaption {
+  margin-bottom: 8px;
+  font-size: 13.5px;
+  font-weight: 650;
+  color: var(--rs-ink-strong);
+}
+.rs-fig svg {
+  display: block;
+  overflow: visible;
+}
+.rs-gridline {
+  stroke: rgb(255 255 255 / 8%);
+  stroke-width: 1;
+}
+.rs-tick {
+  font-size: 11.5px;
+  fill: var(--rs-faint);
+}
+.rs-axis-title {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--rs-dim);
+}
+.rs-series {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.rs-series-op {
+  stroke: var(--rs-ink-strong);
+  stroke-width: 2.4;
+}
+.rs-series-base {
+  stroke: rgb(255 255 255 / 42%);
+  stroke-width: 1.8;
+  stroke-dasharray: 5 4;
+}
+.rs-area {
+  fill: rgb(255 255 255 / 6%);
+}
+.rs-markline {
+  stroke: rgb(255 255 255 / 40%);
+  stroke-dasharray: 3 4;
+}
+.rs-mark-dot {
+  stroke: var(--rs-paper);
+  stroke-width: 2.5;
+}
+.rs-callout-box {
+  fill: #0f0f0e;
+  stroke: var(--rs-edge-2);
+}
+.rs-callout-text {
+  font-size: 12.5px;
+  font-weight: 700;
+  fill: var(--rs-ink-strong);
+}
+.rs-refline {
+  stroke: rgb(255 255 255 / 34%);
+  stroke-dasharray: 2 4;
+}
+.rs-ref-text {
+  font-size: 11.5px;
+  font-weight: 600;
+  fill: var(--rs-dim);
+}
+.rs-anno circle {
+  fill: var(--rs-ink-strong);
+}
+.rs-anno text {
+  font-size: 11.5px;
+  font-weight: 600;
+  fill: var(--rs-dim);
+  paint-order: stroke;
+  stroke: var(--rs-paper);
+  stroke-width: 4px;
+}
+.rs-leader {
+  fill: none;
+  stroke: rgb(255 255 255 / 25%);
+}
+.rs-end circle {
+  fill: var(--rs-ink-strong);
+}
+.rs-end-base circle {
+  fill: rgb(255 255 255 / 55%);
+}
+.rs-end-name {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--rs-dim);
+}
+.rs-end-value {
+  font-size: 13px;
+  font-weight: 700;
+  fill: var(--rs-ink-strong);
+}
+.rs-end-base .rs-end-value {
+  fill: var(--rs-dim);
+}
+.rs-end-bad .rs-end-value {
+  fill: var(--rs-bad);
+}
+
+/* stepped cash / debt */
+.rs-step-op {
+  fill: rgb(255 255 255 / 8%);
+}
+.rs-step-bad {
+  fill: rgb(244 144 122 / 18%);
+}
+.rs-step-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.rs-step-line-op {
+  stroke: var(--rs-ink-strong);
+}
+.rs-step-line-bad {
+  stroke: var(--rs-bad);
+}
+
+/* spark pair */
+.rs-spark2 > figcaption {
+  font-weight: 600;
+  color: var(--rs-dim);
+}
+.rs-spark2-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.rs-spark-cell {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 14px 14px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--rs-edge);
+  background: rgb(0 0 0 / 18%);
+}
+.rs-spark-label {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--rs-dim);
+}
+.rs-spark-value {
+  font-size: 30px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.rs-spark-sub {
+  font-size: 12.5px;
+  color: var(--rs-dim);
+}
+.rs-spark-cell svg {
+  margin-top: 6px;
+  overflow: visible;
+}
+.rs-spark-line {
+  fill: none;
+  stroke: rgb(255 255 255 / 55%);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+/* bar pair */
+.rs-bars ul {
+  display: grid;
+  gap: 16px;
+}
+.rs-bars-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+.rs-bars-head span {
+  display: grid;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.rs-bars-head small {
+  font-size: 12.5px;
+  font-weight: 450;
+  color: var(--rs-dim);
+}
+.rs-bars-head b {
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rs-bars-track {
+  height: 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 6%);
+  overflow: hidden;
+}
+.rs-bars-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--rs-neutral);
+  transition: width 400ms var(--rs-ease);
+}
+.rs-bars li[data-tone="good"] b {
+  color: var(--rs-good);
+}
+.rs-bars li[data-tone="good"] .rs-bars-track span {
+  background: var(--rs-good);
+}
+.rs-bars li[data-tone="bad"] b {
+  color: var(--rs-bad);
+}
+.rs-bars li[data-tone="bad"] .rs-bars-track span {
+  background: var(--rs-bad);
+}
+.rs-bars li[data-tone="neutral"] .rs-bars-track span {
+  background: rgb(255 255 255 / 60%);
+}
+
+/* mini map */
+.rs-minimap {
+  position: relative;
+  margin: 0;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid var(--rs-edge);
+  background:
+    linear-gradient(rgb(243 243 243 / 3%) 1px, transparent 1px) 0 0 / 16px 16px,
+    linear-gradient(90deg, rgb(243 243 243 / 3%) 1px, transparent 1px) 0 0 / 16px 16px,
+    #161614;
+}
+.rs-minimap svg {
+  display: block;
+}
+.rs-mini-line {
+  fill: none;
+  opacity: 0.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rs-mini-casing {
+  fill: none;
+  stroke: #fffdf7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rs-mini-hl {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rs-mini-stop {
+  fill: #fffdf7;
+  stroke: #161614;
+}
+.rs-mini-label {
+  font-weight: 600;
+  fill: var(--rs-ink-strong);
+  paint-order: stroke;
+  stroke: #161614;
+  stroke-linejoin: round;
+}
+.rs-mini-label-corridor {
+  font-weight: 750;
+}
+.rs-mini-label-stop,
+.rs-mini-label-section {
+  fill: var(--rs-ink);
+}
+.rs-map-badges {
+  position: absolute;
+  z-index: 1;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rs-lbadge {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--rs-cream-ink);
+  box-shadow: 0 0 0 2px #161614;
+}
+.rs-lbadge[data-line="1"] {
+  background: var(--rs-l1);
+}
+.rs-lbadge[data-line="2"] {
+  background: var(--rs-l2);
+}
+.rs-lbadge[data-line="4"] {
+  background: var(--rs-l4);
+  color: #fff;
+}
+.rs-lbadge[data-dim] {
+  opacity: 0.4;
+}
+.rs-map-tag {
+  margin-left: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--rs-ink);
+  background: rgb(15 15 14 / 82%);
+  border: 1px solid var(--rs-edge);
+}
+
+/* cost scatter */
+.rs-cost {
+  min-width: 0;
+}
+.rs-cost-seg {
+  flex-wrap: wrap;
+  border-radius: 18px;
+}
+.rs-cost-svg {
+  display: block;
+  overflow: visible;
+}
+.rs-frontier {
+  fill: none;
+  stroke: var(--rs-good);
+  stroke-width: 1.6;
+  stroke-dasharray: 6 5;
+  opacity: 0.85;
+}
+.rs-marker {
+  cursor: pointer;
+  outline: none;
+}
+.rs-marker-bg {
+  fill: #fffdf7;
+  stroke-width: 2.5;
+  transition: transform 200ms var(--rs-ease);
+}
+.rs-marker[data-hot] .rs-marker-bg,
+.rs-marker:focus-visible .rs-marker-bg {
+  transform: scale(1.18);
+}
+.rs-marker:focus-visible .rs-marker-bg {
+  stroke: var(--rs-accent);
+  stroke-width: 3.5;
+}
+.rs-marker-letter {
+  font-size: 13px;
+  font-weight: 800;
+  pointer-events: none;
+}
+.rs-point-label {
+  font-size: 13px;
+  font-weight: 650;
+  fill: var(--rs-ink-strong);
+  paint-order: stroke;
+  stroke: var(--rs-paper);
+  stroke-width: 4px;
+  pointer-events: none;
+}
+.rs-point-label[data-hot] {
+  fill: var(--rs-accent);
+}
+.rs-cost-legend {
+  margin-top: 6px;
+  font-size: 13.5px;
+  color: var(--rs-dim);
+}
+.rs-cost-legend b {
+  color: var(--rs-ink-strong);
+}
+.rs-key-frontier {
+  display: inline-block;
+  width: 22px;
+  margin-right: 4px;
+  vertical-align: middle;
+  border-top: 2px dashed var(--rs-good);
+}
+
+@media (max-width: 860px) {
+  .rs-headline {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 760px) {
+  .rs-spark2-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .rs-spark-cell {
+    padding: 10px 10px 6px;
+  }
+  .rs-spark-value {
+    font-size: 24px;
+  }
+  .rs-bars-head b {
+    font-size: 22px;
+  }
+}
+
+/* Charts size themselves to their container; until measured, never push it wider. */
+.rs-fig svg,
+.rs-cost-svg,
+.rs-minimap svg,
+.rs-spark-cell svg {
+  max-width: 100%;
+  height: auto;
+}
+.rs-story-figs {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 760px) {
+  .rs-story {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
