@@ -100,6 +100,9 @@ export function HeroScene({ data, flat }: { data: HeroData; flat: { lines: [numb
           fadeDuration: 0,
         });
         const m = map;
+        // The canvas is decorative and not keyboard-operable; the attribution links stay reachable.
+        m.getCanvas().setAttribute("tabindex", "-1");
+        m.getCanvas().setAttribute("aria-hidden", "true");
         const fail = setTimeout(() => {
           if (!gone && !m.loaded()) {
             m.remove();
@@ -180,6 +183,7 @@ export function HeroScene({ data, flat }: { data: HeroData; flat: { lines: [numb
           });
           const markers = shown.map((c, i) => {
             const div = document.createElement("div");
+            div.setAttribute("aria-hidden", "true");
             return new lib.Marker({ element: div, anchor: "bottom", offset: [0, -6] }).setLngLat(paths[i].coords[0]).addTo(m);
           });
           setEls(markers.map((x) => x.getElement()));
@@ -276,7 +280,7 @@ export function HeroScene({ data, flat }: { data: HeroData; flat: { lines: [numb
       <div className="rs-scene-flat" aria-hidden={live || undefined}>
         <HeroMap lines={flat.lines} stations={flat.stations} animate={motion} />
       </div>
-      <div ref={box} className="rs-scene-map" aria-hidden />
+      <div ref={box} className="rs-scene-map" />
       {els.map((el, i) => data.callouts[i] && createPortal(<Chip c={data.callouts[i]} />, el, "chip" + i))}
       {live && (
         <div className="rs-scene-ctl">
