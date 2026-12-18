@@ -233,7 +233,12 @@ export default function Research() {
     <div className="rs">
       <header className="rs-top">
         <Link href="/" className="rs-float rs-brand">
-          <span aria-hidden className="rs-brand-dot" /> Toronto Subway Benchmark
+          <span aria-hidden className="rs-brand-lines">
+            <i />
+            <i />
+            <i />
+          </span>
+          Toronto Subway Benchmark
         </Link>
         <nav aria-label="Research" className="rs-float rs-topnav">
           <a href="#results">Results</a>
@@ -269,12 +274,18 @@ export default function Research() {
         </p>
       </section>
 
+      {/* The page's sections as stops on a strip map, like the line diagram above a train's doors. */}
       <nav className="rs-toc" aria-label="On this page">
-        {toc.map((r) => (
-          <a key={r.id} href={"#" + r.id}>
-            {r.label}
-          </a>
-        ))}
+        <ol>
+          {toc.map((r) => (
+            <li key={r.id}>
+              <a href={"#" + r.id}>
+                <i aria-hidden />
+                {r.label}
+              </a>
+            </li>
+          ))}
+        </ol>
       </nav>
 
       <div className="rs-layout">
