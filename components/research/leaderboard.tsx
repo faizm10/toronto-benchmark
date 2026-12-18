@@ -57,7 +57,7 @@ export type LbRow = {
 };
 export type Links = Record<string, { report?: string | null; sim?: string | null }>;
 
-const METHOD = "/methodology.html#engine-4";
+const METHOD = "/research/methodology#engine-4";
 const seedText = (s: number[]) => (s.length === 1 ? "seed " + s[0] : "avg of seeds " + s.join(", "));
 const dash = "—";
 
