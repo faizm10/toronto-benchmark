@@ -90,6 +90,8 @@ const fields: Record<string, string> = {
   capital: "Annual capital · CAD M",
   synthetic: "New demand × (0.4–1.8)",
 };
+// Quick horizon choices within the engine's 2–30 year range; any other length goes in Scenario.
+const horizons = [2, 5, 10, 15, 20, 25, 30];
 const baselines = [
   ["planner", "Capital planner · non-AI"],
   ["fixed", "TTC baseline · non-AI"],
@@ -333,6 +335,25 @@ export function NewRun({
           <Input id="p-runs" type="number" min={1} max={3} step={1} value={repeats} disabled={busy} onChange={(e) => setRepeats(e.target.value)} required />
         </label>
       )}
+      <div className="run-horizon">
+        <span>Years to simulate · from 2027</span>
+        <div className="run-mode" role="radiogroup" aria-label="Years to simulate">
+          {horizons.map((y) => (
+            <label key={y} className="run-mode__opt">
+              <input
+                type="radio"
+                name="horizon"
+                id={"horizon-" + y}
+                value={y}
+                checked={+values.years === y}
+                disabled={busy}
+                onChange={() => setValues({ ...values, years: String(y) })}
+              />
+              {y}
+            </label>
+          ))}
+        </div>
+      </div>
       <details className="run-scenario" id="scenario">
         <summary>
           <b>Scenario</b>
