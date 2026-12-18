@@ -25,7 +25,13 @@ import { DecisionTable } from "./decision-log";
 import { available, explain, label, loadRuns, match, metrics, pickerGroups, sameScenario, span, storageKey } from "./runs";
 import { SlowZoneLayer } from "./track";
 import { DemandLayer } from "./demand";
+import { StoryMode, storySteps, type StoryStep } from "./story-mode";
+import { ProviderLogo, type Family } from "@/components/research/provider-logo";
 import type { LogEntry, Run } from "./types";
+
+// Provider family for the small logo beside the operator picker (non-AI policies get a signal).
+const families: Record<string, Family> = { anthropic: "anthropic", "claude-code": "anthropic", openai: "openai", codex: "openai", google: "google", xai: "xai" };
+const family = (r: Run): Family => (r.agent !== "ai" ? "policy" : (families[r.model?.provider ?? ""] ?? "local"));
 
 // Line-wide load (demand ÷ capacity at the busiest point) in plain words.
 const crowd = (p: number) =>
@@ -205,9 +211,12 @@ export function Replay({
   };
   React.useImperativeHandle(ref, () => ({ station, points: () => projectPoints(f) }));
 
+  // Story mode: the run's /research stories as steps. Shown only while that run is selected.
+  const [tour, setTour] = React.useState<{ run: Run; steps: StoryStep[]; at: number } | null>(null);
+
   // Deep links from /research: ?run=<export name> or ?run=planner|adaptive|fixed&seed=<n>, then
-  // optional &year=<yyyy> and &focus=<project id or station key>. Exports load read-only from
-  // /replays and are never saved to this browser's run list.
+  // optional &year=<yyyy> and &focus=<project id or station key>, or &story=<story key> for story
+  // mode. Exports load read-only from /replays and are never saved to this browser's run list.
   React.useEffect(() => {
     const q = new URLSearchParams(location.search);
     const key = q.get("run") ?? q.get("operator");
@@ -237,8 +246,14 @@ export function Replay({
       const i = run.frames.findIndex((fr) => fr.year === Number(q.get("year")));
       if (i >= 0) setIdx(i);
       const at = run.frames[Math.max(0, i)];
+      const steps = q.has("story") ? storySteps(run) : [];
       const spot = q.get("focus");
-      if (spot && stationXY(net, spot)) station(spot);
+      if (steps.length) {
+        const k = Math.max(0, steps.findIndex((s) => s.key === q.get("story")));
+        const j = run.frames.findIndex((fr) => fr.year === steps[k].year);
+        if (j >= 0) setIdx(j);
+        setTour({ run, steps, at: k });
+      } else if (spot && stationXY(net, spot)) station(spot);
       else if (spot && at.projects.some((p) => p.id === spot)) setModal({ kind: "project", id: spot });
       rerender();
     })().catch(() => live && toast.error("That run could not be opened. Showing the default replay."));
@@ -398,7 +413,36 @@ export function Replay({
       <SlowZoneLayer run={current} frame={f} />
       <ProjectLayer frame={f} onProject={(id, stop) => setModal({ kind: "project", id, stop })} />
 
+      {tour && tour.run === current && (
+        <StoryMode
+          steps={tour.steps}
+          at={tour.at}
+          onStep={(k) => {
+            const step = tour.steps[k];
+            if (!step) return;
+            setTour({ ...tour, at: k });
+            const j = current.frames.findIndex((fr) => fr.year === step.year);
+            if (j >= 0) jump(j);
+          }}
+          onClose={() => {
+            setTour(null);
+            const u = new URL(location.href);
+            u.searchParams.delete("story");
+            history.replaceState(history.state, "", u);
+          }}
+          onShow={(id) => {
+            const from = tour.steps[tour.at].year;
+            const j = current.frames.findIndex((fr) => fr.year >= from && fr.projects.some((p) => p.id === id));
+            if (j < 0) return;
+            jump(j);
+            setModal({ kind: "project", id });
+          }}
+        />
+      )}
       <div id="benchbar" className="glass bench-bar">
+        <span className="bench-logo">
+          <ProviderLogo family={family(current)} size={22} title="" />
+        </span>
         <NativeSelect
           id="run"
           aria-label="Operator to watch"
