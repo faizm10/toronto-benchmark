@@ -192,7 +192,7 @@ export function Report({
         <a href="/research/methodology" target="_blank">
           Simulator formulas & limits ↗
         </a>{" "}
-        · <a href="/?history=1">Historical review challenge ↗</a> ·{" "}
+        · <a href="/simulation?history=1">Historical review challenge ↗</a> ·{" "}
         <a href="/reports/index.html" target="_blank">
           Model run reports ↗
         </a>
