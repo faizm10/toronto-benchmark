@@ -4,7 +4,6 @@ import * as React from "react";
 import { Loader2, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/components/ui/native-select";
 import { advance, defaults, observe, ranges, start, version } from "@/lib/engine/simulator.js";
 import type { History, Network } from "@/lib/ttc";
 import type { Run } from "./types";
@@ -105,6 +104,7 @@ export function NewRun({
   onSaved,
   onBenchmark,
   onWatch,
+  locked = false,
 }: {
   net: Network;
   hist: History;
@@ -114,9 +114,11 @@ export function NewRun({
   onBenchmark: (cfg: Run["config"], failures: Failure[], seeds: number[]) => void;
   // One AI operator: the replay runs it on the map so each year shows as it arrives.
   onWatch: (cfg: typeof defaults, op: Operator) => void;
+  // A live run is on the map: no second run can start.
+  locked?: boolean;
 }) {
   const [mode, setMode] = React.useState<"single" | "benchmark">("single");
-  const [choice, setChoice] = React.useState("planner");
+  const [choice, setChoice] = React.useState("");
   const [chosen, setChosen] = React.useState<string[]>([]);
   const [repeats, setRepeats] = React.useState("3");
   const [values, setValues] = React.useState<Record<string, string>>(() =>
@@ -158,7 +160,7 @@ export function NewRun({
           : "") +
         (plans.length ? planNote(plans) : "") +
         (!billed.length && !plans.length ? " Local only, no paid API." : "") +
-        " Models run one after another. Closing stops the benchmark and keeps finished runs.";
+        " Models run one after another. Stop ends the benchmark and keeps finished runs.";
   const estimate = selected
     ? selected.hosted
       ? `Up to ${years} calls to ${selected.label}, one per year, billed to the API key on this machine (about 6k input and up to 1.6k output tokens each). Each year plays on the map as it arrives. Cancel stops the run.`
@@ -172,6 +174,7 @@ export function NewRun({
     if (!form.current?.reportValidity()) return;
     const cfg = { ...defaults, ...Object.fromEntries(Object.keys(fields).map((k) => [k, Number(values[k])])) };
     if (mode === "benchmark") return picks.length >= 2 && startBenchmark(cfg);
+    if (!choice || locked) return;
     if (!selected) return onComplete(null, cfg, choice);
     onWatch(cfg, selected);
   }
@@ -197,165 +200,189 @@ export function NewRun({
           );
           onSaved(result, run);
         } catch (err) {
-          if (signal.aborted) return;
+          if (signal.aborted) {
+            setBusy(false);
+            setProgress("Benchmark stopped. Finished runs are saved.");
+            return;
+          }
           failures.push({ name, error: message(err) });
         }
       }
+    setBusy(false);
+    setProgress("");
     onBenchmark(cfg, failures, seeds);
   }
 
   const local = ops?.operators.filter((o) => o.provider === "ollama") ?? [];
   const plan = ops?.operators.filter((o) => o.subscription) ?? [];
   const hosted = ops?.operators.filter((o) => o.hosted) ?? [];
+  // Where a model can come from, in the order a newcomer is most likely to have it.
+  const sources = [
+    {
+      id: "local",
+      title: "Local · Ollama",
+      note: "Runs on this machine. No paid API.",
+      list: local,
+      ready: ops?.ollama ? `Ollama running · ${local.length} model${local.length === 1 ? "" : "s"}` : "Ollama not running",
+      empty: "Start Ollama on 127.0.0.1:11434 and pull a JSON-capable text model.",
+    },
+    {
+      id: "plan",
+      title: "Your subscription",
+      note: "Claude or ChatGPT plan, through the claude or codex CLI.",
+      list: plan,
+      ready: plan.length ? [...new Set(plan.map((o) => o.label))].join(", ") + " · CLI found" : "No subscription CLI found",
+      empty: "Install and log in to the claude or codex CLI, then reload.",
+    },
+    {
+      id: "hosted",
+      title: "Hosted API",
+      note: "Billed to the API key on this machine.",
+      list: hosted,
+      ready: hosted.length ? [...new Set(hosted.map((o) => o.label))].join(", ") + " · key set" : "No provider keys set",
+      empty: "Set ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_GENERATIVE_AI_API_KEY or XAI_API_KEY in .env.local and restart.",
+    },
+  ];
+  const tag = (o: Operator) => (o.effort ? " · effort " + o.effort : "") + (o.hosted || o.subscription ? " · " + o.label : "");
+  const scenario = `Seed ${values.seed} · ${values.years} years · ${values.funding}M funds · ${values.capital}M capital`;
   return (
-    <form ref={form} onSubmit={startRun} className="prose-ttc space-y-3">
-      <h2>New simulation</h2>
-      <p>
-        Delegate operations and expansion for one year per step. Every run gets matched non-AI baselines. All operators
-        get the same observations, rules, validation and seeded events.
-      </p>
-      <label className="field">
-        Mode
-        <NativeSelect
-          id="mode"
-          value={mode}
-          disabled={busy}
-          onChange={(e) => setMode(e.target.value as "single" | "benchmark")}
-          className="w-full"
-        >
-          <NativeSelectOption value="single">One operator</NativeSelectOption>
-          <NativeSelectOption value="benchmark">Model benchmark · 2+ AI models, same scenario</NativeSelectOption>
-        </NativeSelect>
-      </label>
-      {mode === "benchmark" ? (
-        <fieldset id="models" className="field" disabled={busy}>
-          <legend>AI models · each one runs every year and designs its own new lines</legend>
-          {ops && !ops.operators.length && <p className="muted">No AI models found. Start Ollama or add a provider key.</p>}
-          {ops?.operators.map((o) => (
-            <label key={o.id} className="check">
-              <input
-                type="checkbox"
-                value={o.id}
-                checked={chosen.includes(o.id)}
-                onChange={(e) =>
-                  setChosen(e.target.checked ? [...chosen, o.id] : chosen.filter((x) => x !== o.id))
-                }
-              />
-              {o.name} · {o.hosted ? o.label + " · hosted" : o.subscription ? o.label : "local AI"}
-            </label>
-          ))}
-          <label className="field">
-            Runs per model · seeds {seedsFrom(+values.seed || 1, n).join(", ")}
-            <Input
-              id="p-runs"
-              type="number"
-              min={1}
-              max={3}
-              step={1}
-              value={repeats}
-              onChange={(e) => setRepeats(e.target.value)}
-              required
-            />
-          </label>
-        </fieldset>
-      ) : (
-        <label className="field">
-          Operator
-          <NativeSelect id="model" value={choice} disabled={busy} onChange={(e) => setChoice(e.target.value)} className="w-full">
-            <NativeSelectOptGroup label="Baselines">
-              {baselines.map(([id, name]) => (
-                <NativeSelectOption key={id} value={id}>
-                  {name}
-                </NativeSelectOption>
-              ))}
-            </NativeSelectOptGroup>
-            {local.length > 0 && (
-              <NativeSelectOptGroup label="Local · Ollama">
-                {local.map((o) => (
-                  <NativeSelectOption key={o.id} value={o.id}>
-                    {o.name} · local AI
-                  </NativeSelectOption>
-                ))}
-              </NativeSelectOptGroup>
-            )}
-            {["Claude subscription", "ChatGPT subscription"].map((p) => {
-              const list = plan.filter((o) => o.label === p);
-              return list.length ? (
-                <NativeSelectOptGroup key={p} label={p + " · your plan"}>
-                  {list.map((o) => (
-                    <NativeSelectOption key={o.id} value={o.id}>
-                      {o.name}
-                      {o.effort ? " · effort " + o.effort : ""} · {p}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelectOptGroup>
-              ) : null;
-            })}
-            {["Anthropic", "OpenAI", "Google"].map((p) => {
-              const list = hosted.filter((o) => o.label === p);
-              return list.length ? (
-                <NativeSelectOptGroup key={p} label={p + " · hosted"}>
-                  {list.map((o) => (
-                    <NativeSelectOption key={o.id} value={o.id}>
-                      {o.name} · {p}
-                    </NativeSelectOption>
-                  ))}
-                </NativeSelectOptGroup>
-              ) : null;
-            })}
-          </NativeSelect>
-        </label>
-      )}
-      <div id="params" className="grid grid-cols-2 gap-2">
-        {Object.entries(fields).map(([k, name]) => (
-          <label key={k} className="field">
-            {name}
-            <Input
-              id={"p-" + k}
-              type="number"
-              min={(ranges as Record<string, number[]>)[k][0]}
-              max={(ranges as Record<string, number[]>)[k][1]}
-              step={["seed", "years"].includes(k) ? 1 : "any"}
-              value={values[k]}
-              disabled={busy}
-              required
-              onChange={(e) => setValues({ ...values, [k]: e.target.value })}
-            />
+    <form ref={form} id="runform" onSubmit={startRun} className="run-form">
+      <div className="run-mode" role="radiogroup" aria-label="Run mode">
+        {(
+          [
+            ["single", "One model"],
+            ["benchmark", "Benchmark · 2+ models"],
+          ] as const
+        ).map(([v, t]) => (
+          <label key={v} className="run-mode__opt">
+            <input type="radio" name="mode" id={"mode-" + v} value={v} checked={mode === v} disabled={busy} onChange={() => setMode(v)} />
+            {t}
           </label>
         ))}
       </div>
-      <p id="connection" className="muted">
+      <p className="muted run-lede">
+        {mode === "single"
+          ? "Pick a model. It runs every simulated year on the map while you follow its decisions. Nothing is called until you press Start."
+          : "Tick two or more models. Each one runs the same scenario in turn and designs its own lines."}
+      </p>
+      {!ops && !failed && (
+        <p className="muted" role="status">
+          Looking for local, subscription and hosted models…
+        </p>
+      )}
+      {failed && (
+        <p className="run-warn">Model list unavailable. Open the app with npm run dev on localhost. Baselines still work offline.</p>
+      )}
+      <div id="models" className="run-sources">
+        {ops &&
+          sources.map((src) => (
+            <fieldset key={src.id} className="run-source" data-source={src.id} data-ready={src.list.length > 0 || undefined} disabled={busy}>
+              <legend>
+                <b>{src.title}</b>
+                <small>{src.ready}</small>
+              </legend>
+              {src.list.length ? (
+                src.list.map((o) =>
+                  mode === "single" ? (
+                    <label key={o.id} className="run-model">
+                      <input type="radio" name="model" value={o.id} checked={choice === o.id} onChange={() => setChoice(o.id)} />
+                      <span>
+                        {o.name}
+                        <small>{tag(o) || " · local"}</small>
+                      </span>
+                    </label>
+                  ) : (
+                    <label key={o.id} className="run-model">
+                      <input
+                        type="checkbox"
+                        value={o.id}
+                        checked={chosen.includes(o.id)}
+                        onChange={(e) => setChosen(e.target.checked ? [...chosen, o.id] : chosen.filter((x) => x !== o.id))}
+                      />
+                      <span>
+                        {o.name}
+                        <small>{tag(o) || " · local"}</small>
+                      </span>
+                    </label>
+                  ),
+                )
+              ) : (
+                <p className="run-empty">{src.empty}</p>
+              )}
+              {src.list.length > 0 && <small className="run-note">{src.note}</small>}
+            </fieldset>
+          ))}
+        {mode === "single" && (
+          <details className="run-source run-baselines" open={!!(ops && !ops.operators.length) || baselines.some(([id]) => id === choice)}>
+            <summary>
+              <b>Non-AI baseline</b>
+              <small>Rule-based policies · 0 model calls</small>
+            </summary>
+            {baselines.map(([id, name]) => (
+              <label key={id} className="run-model">
+                <input type="radio" name="model" value={id} checked={choice === id} disabled={busy} onChange={() => setChoice(id)} />
+                <span>{name}</span>
+              </label>
+            ))}
+          </details>
+        )}
+      </div>
+      {mode === "benchmark" && (
+        <label className="field">
+          Runs per model · seeds {seedsFrom(+values.seed || 1, n).join(", ")}
+          <Input id="p-runs" type="number" min={1} max={3} step={1} value={repeats} disabled={busy} onChange={(e) => setRepeats(e.target.value)} required />
+        </label>
+      )}
+      <details className="run-scenario" id="scenario">
+        <summary>
+          <b>Scenario</b>
+          <small>{scenario}</small>
+        </summary>
+        <div id="params" className="grid grid-cols-2 gap-2">
+          {Object.entries(fields).map(([k, name]) => (
+            <label key={k} className="field">
+              {name}
+              <Input
+                id={"p-" + k}
+                type="number"
+                min={(ranges as Record<string, number[]>)[k][0]}
+                max={(ranges as Record<string, number[]>)[k][1]}
+                step={["seed", "years"].includes(k) ? 1 : "any"}
+                value={values[k]}
+                disabled={busy}
+                required
+                onChange={(e) => setValues({ ...values, [k]: e.target.value })}
+              />
+            </label>
+          ))}
+        </div>
+        <small className="muted">Every run gets matched non-AI baselines with the same observations, rules, validation and seeded events.</small>
+      </details>
+      <p id="connection" className="sr-only">
         {!ops && !failed
           ? "Looking for local and hosted models…"
           : failed
-            ? "Model list unavailable. Open the app with npm run dev on localhost. Baselines work offline."
-            : [
-                ops!.ollama
-                  ? `Local Ollama · ${local.length} model${local.length === 1 ? "" : "s"}.`
-                  : "Ollama not running.",
-                plan.length
-                  ? `Subscriptions · ${[...new Set(plan.map((o) => o.label))].join(", ")} (CLI found).`
-                  : "No subscription CLI found (claude, codex).",
-                hosted.length
-                  ? `Hosted · ${[...new Set(hosted.map((o) => o.label))].join(", ")}.`
-                  : "No hosted provider keys set (ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_GENERATIVE_AI_API_KEY in .env.local).",
-                "Only completed runs are saved in this browser.",
-              ].join(" ")}
+            ? "Model list unavailable."
+            : sources.map((x) => x.title + ": " + x.ready + ".").join(" ") + " Only completed runs are saved in this browser."}
       </p>
       <p
         id="estimate"
-        className={
-          (mode === "benchmark" ? billed.length || plans.length : selected?.hosted || selected?.subscription)
-            ? "estimate warn"
-            : "estimate"
-        }
+        className={(mode === "benchmark" ? billed.length || plans.length : selected?.hosted || selected?.subscription) ? "estimate warn" : "estimate"}
       >
-        {mode === "benchmark" ? benchEstimate : estimate}
+        {mode === "benchmark" ? benchEstimate : choice ? estimate : "Pick a model above."}
       </p>
-      <Button id="start" type="submit" disabled={busy || (mode === "benchmark" && picks.length < 2)}>
-        {busy ? <Loader2 className="animate-spin" /> : <Play />}
-        {busy ? "Running…" : mode === "benchmark" ? "Start benchmark" : "Start simulation"}
-      </Button>
+      <div className="run-actions">
+        <Button id="start" type="submit" disabled={busy || locked || !(mode === "benchmark" ? picks.length >= 2 : choice)}>
+          {busy ? <Loader2 className="animate-spin" /> : <Play />}
+          {busy ? "Running…" : mode === "benchmark" ? "Start benchmark" : "Start simulation"}
+        </Button>
+        {busy && (
+          <Button id="stopbench" type="button" variant="ghost" onClick={() => abort.current?.abort()}>
+            Stop
+          </Button>
+        )}
+      </div>
+      {locked && <small className="muted">A model is running on the map. Cancel it or wait for it to finish.</small>}
       <p role="status" id="progress" className="muted">
         {progress}
       </p>
