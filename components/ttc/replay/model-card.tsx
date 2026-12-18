@@ -19,6 +19,7 @@ const providers: Record<string, string> = {
   xai: "xAI API",
   "claude-code": "Claude Code CLI · your Claude plan",
   codex: "Codex CLI · your ChatGPT plan",
+  "grok-build": "Grok Build CLI · your SuperGrok plan",
 };
 
 // Who made an AI run's decisions, what it used, and its public summary each year.
