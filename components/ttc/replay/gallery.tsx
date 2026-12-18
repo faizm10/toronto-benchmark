@@ -14,10 +14,11 @@ import type { CatalogEntry, Run } from "./types";
 // first, ranked), runs saved in this browser, and a run in progress. Non-AI policies are the
 // comparison in the timeline, not operators to watch here.
 
-const families: Record<string, Family> = { anthropic: "anthropic", "claude-code": "anthropic", openai: "openai", codex: "openai", google: "google", xai: "xai" };
+const families: Record<string, Family> = { anthropic: "anthropic", "claude-code": "anthropic", openai: "openai", codex: "openai", "grok-build": "xai", google: "google", xai: "xai" };
 const runners: Record<string, string> = {
   "claude-code": "Claude subscription",
   codex: "ChatGPT subscription",
+  "grok-build": "SuperGrok subscription",
   anthropic: "Anthropic API",
   openai: "OpenAI API",
   google: "Google API",
@@ -182,7 +183,7 @@ export function ModelGallery({
       )}
       <button type="button" className="gallery-run" onClick={onRun} disabled={locked}>
         <b>Run a model yourself</b>
-        <small>Local Ollama, your Claude or ChatGPT plan, or a hosted API key</small>
+        <small>Local Ollama, your Claude, ChatGPT or SuperGrok plan, or a hosted API key</small>
       </button>
       <p className="gallery-note">
         Scores are simulated: adjusted weekday trips averaged over every year. The non-AI policies (capital planner, rule
