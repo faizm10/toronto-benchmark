@@ -1152,7 +1152,7 @@ i[data-n="5"],
   font-weight: 600;
   color: var(--rs-dim);
 }
-.rs-story h4 {
+.rs-story h3 {
   margin: 10px 0 8px;
   max-width: 34ch;
   font-size: clamp(21px, 2.2vw, 25px);
@@ -1281,7 +1281,7 @@ i[data-n="5"],
   border-radius: 10px;
   background: #0c0e14;
 }
-.rs-replay-card h5 {
+.rs-replay-card h3 {
   font-size: 16px;
   font-weight: 700;
   color: var(--rs-ink-strong);
