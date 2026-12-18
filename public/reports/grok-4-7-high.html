@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Grok 4.7 benchmark report</title>
-<meta name="description" content="Grok 4.7 · high effort on the Toronto subway benchmark: 3rd of 8, 1,315,194 adjusted trips a day." />
+<meta name="description" content="Grok 4.7 · high effort on the Toronto subway benchmark: 4th of 9, 1,315,194 adjusted trips a day." />
 <link rel="stylesheet" href="report.css" />
 </head>
 <body>
@@ -13,13 +13,13 @@
 <header>
 <p class="kicker">Benchmark report · engine 6</p>
 <h1>Grok 4.7 · high effort</h1>
-<p class="lede">Grok 4.7 ran a simulated Toronto subway for 30 years (2027–2056). It came <strong>3rd of 8</strong> operators, against four other AI models and three simple rules that saw the same events and budget.</p>
+<p class="lede">Grok 4.7 ran a simulated Toronto subway for 30 years (2027–2056). It came <strong>4th of 9</strong> operators, against five other AI models and three simple rules that saw the same events and budget.</p>
 <p class="meta">Engine <code>toronto-network-6</code> · seed 42 · default funding and growth · run 17 Dec 2026 · xAI API · effort high</p>
 </header>
 
 <section>
 <h2>The short version</h2>
-<ul class="verdict"><li><strong>It came 3rd of 8</strong> with 1,315,194 adjusted trips a day. That beat all three simple rules, including the best one (Capital planner) by 49,062 adjusted trips a day.</li><li><strong>Strongest on trains run:</strong> 99.7 out of 100, the top score of all eight.</li><li><strong>Furthest behind on room on board:</strong> 84.6 out of 100, against 99.1 for Rule operator (7th of 8).</li><li><strong>It opened six projects</strong> and spent $13.4B on construction and trains.</li><li><strong>The simulator refused 4 of its 282 requests</strong> (1%). A refused request changes nothing.</li></ul>
+<ul class="verdict"><li><strong>It came 4th of 9</strong> with 1,315,194 adjusted trips a day. That beat all three simple rules, including the best one (Capital planner) by 49,062 adjusted trips a day.</li><li><strong>Strongest on trains run:</strong> 99.7 out of 100, 2nd of 9.</li><li><strong>Furthest behind on repairs:</strong> 63.6 out of 100, against 80.8 for GPT-6 Astra · high effort (6th of 9).</li><li><strong>It opened six projects</strong> and spent $13.4B on construction and trains.</li><li><strong>The simulator refused 4 of its 282 requests</strong> (1%). A refused request changes nothing.</li></ul>
 </section>
 
 <figure>
@@ -36,14 +36,14 @@ Your browser cannot play this video. <a href="grok-4-7-high-demo.mp4">Download t
 <div class="scroll"><table class="card">
 <thead><tr><th class="t">Measure</th><th>Score</th><th>Rank</th><th class="t">Best in this field</th></tr></thead>
 <tbody>
-<tr class="me"><td class="t"><strong>Adjusted trips a day</strong><span class="note">Weekday trips minus penalties for deficits, heavy debt, slow zones and repair backlog. This is the ranking measure.</span></td><td>1,315,194</td><td>3rd of 8</td><td class="t">1,339,504 · Claude Opus 5.5</td></tr>
-<tr class="me"><td class="t"><strong>Overall</strong><span class="note">The plain average of the six scores below.</span></td><td>89.6</td><td>5th of 8</td><td class="t">92.3 · Claude Sonnet 5.5</td></tr>
-<tr><td class="t"><strong>Trips</strong><span class="note">Weekday trips the network carried, against a goal of 20% more riders than today.</span></td><td>92.3</td><td>3rd of 8</td><td class="t">93.2 · Claude Opus 5.5</td></tr>
-<tr><td class="t"><strong>Trains run</strong><span class="note">Train trips that actually ran, against today's weekday timetable.</span></td><td>99.7</td><td>1st of 8</td><td class="t">This model</td></tr>
-<tr><td class="t"><strong>Room on board</strong><span class="note">100 means no line ran over capacity. Lower means more packed trains.</span></td><td>84.6</td><td>7th of 8</td><td class="t">99.1 · Rule operator</td></tr>
-<tr><td class="t"><strong>Reliability</strong><span class="note">How much planned service ran without breakdowns, weighted by riders.</span></td><td>97.1</td><td>6th of 8</td><td class="t">97.4 · Claude Sonnet 5.5</td></tr>
-<tr><td class="t"><strong>Money</strong><span class="note">100 means the operator never ended a year in the red.</span></td><td>100.0</td><td>1st of 8</td><td class="t">100.0 · Claude Opus 5.5</td></tr>
-<tr><td class="t"><strong>Repairs</strong><span class="note">How little repair work was left waiting. $1B of overdue work scores 0.</span></td><td>63.6</td><td>5th of 8</td><td class="t">76.4 · Grok 4.6</td></tr>
+<tr class="me"><td class="t"><strong>Adjusted trips a day</strong><span class="note">Weekday trips minus penalties for deficits, heavy debt, slow zones and repair backlog. This is the ranking measure.</span></td><td>1,315,194</td><td>4th of 9</td><td class="t">1,339,504 · Claude Opus 5.5</td></tr>
+<tr class="me"><td class="t"><strong>Overall</strong><span class="note">The plain average of the six scores below.</span></td><td>89.6</td><td>6th of 9</td><td class="t">92.6 · GPT-6 Astra</td></tr>
+<tr><td class="t"><strong>Trips</strong><span class="note">Weekday trips the network carried, against a goal of 20% more riders than today.</span></td><td>92.3</td><td>4th of 9</td><td class="t">93.2 · Claude Opus 5.5</td></tr>
+<tr><td class="t"><strong>Trains run</strong><span class="note">Train trips that actually ran, against today's weekday timetable.</span></td><td>99.7</td><td>2nd of 9</td><td class="t">99.7 · GPT-6 Astra</td></tr>
+<tr><td class="t"><strong>Room on board</strong><span class="note">100 means no line ran over capacity. Lower means more packed trains.</span></td><td>84.6</td><td>8th of 9</td><td class="t">99.1 · Rule operator</td></tr>
+<tr><td class="t"><strong>Reliability</strong><span class="note">How much planned service ran without breakdowns, weighted by riders.</span></td><td>97.1</td><td>7th of 9</td><td class="t">97.7 · GPT-6 Astra</td></tr>
+<tr><td class="t"><strong>Money</strong><span class="note">100 means the operator never ended a year in the red.</span></td><td>100.0</td><td>1st of 9</td><td class="t">100.0 · Claude Opus 5.5</td></tr>
+<tr><td class="t"><strong>Repairs</strong><span class="note">How little repair work was left waiting. $1B of overdue work scores 0.</span></td><td>63.6</td><td>6th of 9</td><td class="t">80.8 · GPT-6 Astra</td></tr>
 </tbody>
 </table></div>
 </section>
@@ -134,7 +134,7 @@ Your browser cannot play this video. <a href="grok-4-7-high-demo.mp4">Download t
 
 <section>
 <h2>Read with care</h2>
-<ul><li>This is one run on one seed (42). The same model can make different choices on a rerun, so a small gap may not hold up.</li><li>The gap to Grok 4.6 is small: under 10,000 adjusted trips a day.</li><li>The AI models ran at different effort levels (high, default), so some differences may come from effort rather than the model.</li><li>Scores are simulator outputs, not forecasts of how the real TTC would do. New lines and stations are conceptual sketches, and the Ontario Line is approximate, hand-placed geometry, not GTFS or a verified alignment.</li></ul>
+<ul><li>This is one run on one seed (42). The same model can make different choices on a rerun, so a small gap may not hold up.</li><li>The gap to GPT-6 Astra · high effort is small: under 10,000 adjusted trips a day.</li><li>The AI models ran at different effort levels (high, default), so some differences may come from effort rather than the model.</li><li>Scores are simulator outputs, not forecasts of how the real TTC would do. New lines and stations are conceptual sketches, and the Ontario Line is approximate, hand-placed geometry, not GTFS or a verified alignment.</li></ul>
 </section>
 
 <footer>
