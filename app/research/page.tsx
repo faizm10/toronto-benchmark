@@ -7,6 +7,8 @@ import { HeroMap, MiniMap, Spark, TokenChart, type Series } from "@/components/r
 import { Picker } from "@/components/research/picker";
 import { SignHeading } from "@/components/research/sign";
 import { Rail, Reveal, type RailItem } from "@/components/research/rail";
+import { EarlierBoard, Leaderboard, Plate, type LbRow, type Links } from "@/components/research/leaderboard";
+import { isoDay, signedPct } from "@/components/research/format";
 import "./research.css";
 
 export const metadata: Metadata = {
@@ -15,7 +17,6 @@ export const metadata: Metadata = {
     "How language models and simple policies run a simulated Toronto subway for 30 years: fares, worn track, debt and new lines, scored in adjusted trips per weekday.",
 };
 
-type Row = ReturnType<typeof loadResearch>["current"]["rows"][number];
 type Story = {
   key: string;
   idea: keyof typeof ideas;
@@ -40,67 +41,6 @@ const whole = (x: number) => Math.round(x).toLocaleString("en-CA");
 const short = (x: number) => (x >= 1e6 ? (x / 1e6).toFixed(2) + "M" : x >= 1e3 ? Math.round(x / 1e3) + "k" : String(Math.round(x)));
 const ideaList = Object.entries(ideas) as [keyof typeof ideas, string][];
 const ideaNumber = (k: keyof typeof ideas) => ideaList.findIndex(([x]) => x === k) + 1;
-
-function Board({ rows, adjusted, caption, id }: { rows: Row[]; adjusted: boolean; caption: string; id: string }) {
-  const score = (r: Row) => (adjusted ? short(r.adjusted ?? 0) : (r.overall ?? 0).toFixed(1));
-  return (
-    <div className="rs-board" id={id}>
-      <ol className="rs-podium">
-        {rows.slice(0, 3).map((r, i) => (
-          <li key={r.name} data-ai={r.ai ? "1" : "0"}>
-            <span className="rs-rank">{i + 1}</span>
-            <strong>{r.name}</strong>
-            <b>{score(r)}</b>
-            <small>{adjusted ? "adjusted trips/day" : "score out of 100"}</small>
-            <em>{r.ai ? "AI model" : "Non-AI policy"}</em>
-          </li>
-        ))}
-      </ol>
-      <div className="rs-table-wrap">
-        <table className="rs-table">
-          <caption>{caption}</caption>
-          <thead>
-            <tr>
-              <th scope="col">#</th>
-              <th scope="col">Operator</th>
-              <th scope="col">{adjusted ? "Adjusted trips/day" : "Score"}</th>
-              <th scope="col">Completed trips/day</th>
-              {adjusted && <th scope="col">Penalties</th>}
-              <th scope="col">Lines opened</th>
-              <th scope="col">Rejected</th>
-              <th scope="col">Runs</th>
-              <th scope="col">Tokens/run</th>
-              <th scope="col">Reasoning/run</th>
-              <th scope="col">Time/run</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={r.name} data-ai={r.ai ? "1" : "0"}>
-                <td>{String(i + 1).padStart(2, "0")}</td>
-                <th scope="row">
-                  {r.name}
-                  <small>{r.ai ? (r.cli ?? r.provider ?? "AI model") : "Non-AI policy"}</small>
-                </th>
-                <td className="rs-strong">{score(r)}</td>
-                <td>{short(r.trips ?? 0)}</td>
-                {adjusted && <td>{r.penalty ? "−" + short(r.penalty) : "0"}</td>}
-                <td>{(r.built ?? 0).toFixed(r.runs > 1 ? 1 : 0)}</td>
-                <td>{(r.rejected ?? 0).toFixed(r.runs > 1 ? 1 : 0)}</td>
-                <td>
-                  {r.runs} <small>seed{r.runs > 1 ? "s" : ""} {r.seeds.join(", ")}</small>
-                </td>
-                <td>{r.tokens != null ? short(r.tokens) : "—"}</td>
-                <td>{r.reasoning != null ? short(r.reasoning) : "—"}</td>
-                <td>{r.ms != null ? Math.round(r.ms / 60000) + " min" : "—"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
 
 function PanelView({ p, lines, aspect, engine }: { p: Panel; lines: [number, number][][]; aspect: number; engine: string }) {
   return (
@@ -170,11 +110,17 @@ export default function Research() {
       node: <PanelView p={p} lines={lines} aspect={data.aspect} engine={earlier!.version} />,
     })),
   ];
-  const points = (rows: Row[], adjusted: boolean) =>
+  const points = (rows: LbRow[], adjusted: boolean) =>
     rows
       .filter((r) => r.ai && r.tokens)
       .map((r) => ({ name: r.name, tokens: r.tokens!, score: (adjusted ? r.adjusted : r.overall) ?? 0 }));
   const p = economy.penalty;
+  const rows = current.rows as LbRow[];
+  const base = current.baseline;
+  const bestRow = rows[0];
+  const beat = rows.filter((r) => r.policy !== "fixed" && r.baseline != null && (r.adjusted ?? 0) > r.baseline).length;
+  const aiSeeds = [...new Set(rows.filter((r) => r.ai).flatMap((r) => r.seeds))].sort();
+  const links: Links = Object.fromEntries((current.panels as Panel[]).map((x) => [x.key, { report: x.report ?? null }]));
   const rail: RailItem[] = [
     { id: "why", label: "Why a subway" },
     {
@@ -336,7 +282,7 @@ export default function Research() {
           )}
         </section>
 
-        <section id="results" className="rs-wide">
+        <section id="results" className="rs-wide rs-results">
           <SignHeading>Who ran it best?</SignHeading>
           {current.aiRuns === 0 && (
             <p className="rs-callout" id="no-ai">
@@ -344,27 +290,51 @@ export default function Research() {
               {f.seeds.join(", ")}. AI results appear here when their exports are added to <code>replays/</code>.
             </p>
           )}
-          <Board
-            id="board-current"
-            rows={current.rows}
-            adjusted={current.adjusted}
-            caption={`Engine ${data.version} · 30 years · seeds ${f.seeds.join(", ")} · rows average each operator's runs`}
+          {bestRow && base && (
+            <p className="rs-lede">
+              {beat} of {rows.length - 1} operators beat the TTC baseline on the same seeds. The best,{" "}
+              <strong>{bestRow.model}</strong>
+              {bestRow.effort ? ` at ${bestRow.effort} effort` : ""}, averaged{" "}
+              <strong>{whole(bestRow.adjusted ?? 0)}</strong> adjusted trips a day,{" "}
+              <strong className="rs-up">{signedPct((bestRow.adjusted ?? 0) / (bestRow.baseline ?? 1) - 1)}</strong> on the baseline.
+            </p>
+          )}
+          <Plate
+            rows={rows}
+            meta={`Engine ${engineNo} · ${rows.length} operators${current.updated ? " · " + isoDay(current.updated) : ""}`}
+            foot={`AI models: one run each on seed ${aiSeeds.join(", ")}. Non-AI policies: average of seeds ${f.seeds.join(", ")}.`}
           />
+          <Leaderboard
+            id="board-current"
+            rows={rows}
+            links={links}
+            caption={`Engine ${data.version} · 30 years, ${current.rows[0]?.details[0]?.years.join("–")} · rows average each operator's runs`}
+          />
+          {base && (
+            <p className="rs-note rs-baseline-note">
+              Every operator is measured against the TTC baseline on the seeds it ran:{" "}
+              <strong>{whole(base.bySeed[42] ?? base.mean)}</strong> adjusted trips/day on seed 42 and{" "}
+              <strong>{whole(base.mean)}</strong> averaged over seeds {f.seeds.join(", ")}. The baseline keeps the 2026
+              timetable and a fixed repair allowance.
+            </p>
+          )}
           {earlier && (
-            <>
-              <h3 className="rs-sub">Earlier engine: one run per model</h3>
+            <details className="rs-earlier">
+              <summary>
+                <span>Earlier engine (engine 3, one run each)</span>
+                <small>Not comparable with the table above</small>
+              </summary>
               <p className="rs-note">
                 These three AI runs used engine {earlier.version}, before fares, track sections and debt existed. Each is
                 a single run on seed {earlier.seeds.join(", ")} through a subscription CLI, at different effort levels,
                 so treat it as a demonstration, not a ranking. Score is the average of six 0–100 measures.
               </p>
-              <Board
+              <EarlierBoard
                 id="board-earlier"
-                rows={earlier.rows}
-                adjusted={earlier.adjusted}
-                caption={`Engine ${earlier.version} · 30 years · seed ${earlier.seeds.join(", ")}`}
+                rows={earlier.rows as LbRow[]}
+                caption={`Engine ${earlier.version} · 30 years · seed ${earlier.seeds.join(", ")} · listed by score, not ranked`}
               />
-            </>
+            </details>
           )}
         </section>
 
@@ -383,11 +353,11 @@ export default function Research() {
             Each AI run makes {30} calls, one per simulated year. Subscription tools report tokens but not prices, so we
             plot tokens instead of dollars.
           </p>
-          {points(current.rows, current.adjusted).length > 0 ? (
-            <TokenChart points={points(current.rows, current.adjusted)} adjusted={current.adjusted} />
+          {points(rows, current.adjusted).length > 0 ? (
+            <TokenChart points={points(rows, current.adjusted)} adjusted={current.adjusted} />
           ) : earlier ? (
             <>
-              <TokenChart points={points(earlier.rows, false)} adjusted={false} />
+              <TokenChart points={points(earlier.rows as LbRow[], false)} adjusted={false} />
               <p className="rs-source">Engine {earlier.version} runs. Engine {engineNo} AI runs will replace this chart.</p>
             </>
           ) : (
