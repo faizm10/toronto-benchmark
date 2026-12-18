@@ -5,6 +5,8 @@ import { ideas } from "@/lib/research/stories.js";
 import { economy } from "@/lib/engine/simulator.js";
 import { HeroMap, MiniMap, Spark, TokenChart, type Series } from "@/components/research/visuals";
 import { Picker } from "@/components/research/picker";
+import { SignHeading } from "@/components/research/sign";
+import { Rail, Reveal, type RailItem } from "@/components/research/rail";
 import "./research.css";
 
 export const metadata: Metadata = {
@@ -173,18 +175,33 @@ export default function Research() {
       .filter((r) => r.ai && r.tokens)
       .map((r) => ({ name: r.name, tokens: r.tokens!, score: (adjusted ? r.adjusted : r.overall) ?? 0 }));
   const p = economy.penalty;
+  const rail: RailItem[] = [
+    { id: "why", label: "Why a subway" },
+    {
+      id: "hard",
+      label: "Five things that make it hard",
+      children: ideaList.map(([, label], i) => ({ href: "#idea-" + (i + 1), label, n: i + 1 })),
+    },
+    { id: "experiment", label: "The experiment" },
+    { id: "results", label: "Results" },
+    { id: "stories", label: "What the operators did" },
+    { id: "cost", label: "Tokens per run" },
+    { id: "method", label: "Method & credits" },
+  ];
   return (
     <div className="rs">
       <header className="rs-top">
-        <Link href="/" className="rs-brand">
-          <span aria-hidden>●</span> Toronto Subway Benchmark
+        <Link href="/" className="rs-float rs-brand">
+          <span aria-hidden className="rs-brand-dot" /> Toronto Subway Benchmark
         </Link>
-        <nav aria-label="Research">
+        <nav aria-label="Research" className="rs-float rs-topnav">
           <a href="#results">Results</a>
           <a href="#stories">Stories</a>
           <a href="/methodology.html">Methodology</a>
-          <Link href="/">Open simulator</Link>
         </nav>
+        <Link href="/" className="rs-float rs-open">
+          Open simulator
+        </Link>
       </header>
 
       <section className="rs-hero">
@@ -211,18 +228,18 @@ export default function Research() {
       </section>
 
       <nav className="rs-toc" aria-label="On this page">
-        <a href="#why">Why a subway</a>
-        <a href="#hard">Five things that make it hard</a>
-        <a href="#experiment">The experiment</a>
-        <a href="#results">Results</a>
-        <a href="#stories">What the operators did</a>
-        <a href="#cost">Tokens</a>
-        <a href="#method">Method & credits</a>
+        {rail.map((r) => (
+          <a key={r.id} href={"#" + r.id}>
+            {r.label}
+          </a>
+        ))}
       </nav>
 
-      <main className="rs-body">
-        <section id="why" className="rs-prose">
-          <h2>Why a subway</h2>
+      <div className="rs-layout">
+        <Rail items={rail} />
+        <main className="rs-body">
+        <section id="why" className="rs-prose rs-reveal">
+          <SignHeading>Why a subway</SignHeading>
           <p>
             Line 1 Yonge–University and Line 2 Bloor–Danforth are the spine of Toronto&apos;s transit. In the TTC&apos;s
             latest ridership count they carried <strong>{whole(f.boardings[0])}</strong> and{" "}
@@ -242,8 +259,8 @@ export default function Research() {
           </p>
         </section>
 
-        <section id="hard" className="rs-wide">
-          <h2>Five things that make it hard</h2>
+        <section id="hard" className="rs-wide rs-reveal">
+          <SignHeading>Five things that make it hard</SignHeading>
           <ol className="rs-ideas">
             {[
               "Track repairs, extra service, new trains and new lines all draw on the same operating and capital money. A dollar spent on one line is not spent on the other.",
@@ -252,7 +269,7 @@ export default function Research() {
               "Each section wears at its own hidden rate. The operator only sees conditions year by year and has to work out which sections will fail next.",
               "Weekend closures are cheaper than overnight work but turn riders away. A higher fare raises money and loses riders. Most fixes have a cost for someone.",
             ].map((text, i) => (
-              <li key={i}>
+              <li key={i} id={"idea-" + (i + 1)} data-n={i + 1}>
                 <i>{i + 1}</i>
                 <h3>{ideaList[i][1]}</h3>
                 <p>{text}</p>
@@ -261,8 +278,8 @@ export default function Research() {
           </ol>
         </section>
 
-        <section id="experiment" className="rs-prose">
-          <h2>The experiment</h2>
+        <section id="experiment" className="rs-prose rs-reveal">
+          <SignHeading>The experiment</SignHeading>
           <p>
             Every operator inherits the same simulated network, built from TTC schedules for Lines 1, 2 and 4, the 2026
             incident log and a few stated assumptions. For thirty years, 2027 to 2056, it receives one observation a year
@@ -320,7 +337,7 @@ export default function Research() {
         </section>
 
         <section id="results" className="rs-wide">
-          <h2>Who ran it best?</h2>
+          <SignHeading>Who ran it best?</SignHeading>
           {current.aiRuns === 0 && (
             <p className="rs-callout" id="no-ai">
               No AI model has run engine {engineNo} yet. The table below shows the three non-AI policies on seeds{" "}
@@ -352,7 +369,7 @@ export default function Research() {
         </section>
 
         <section id="stories" className="rs-wide">
-          <h2>What the operators did</h2>
+          <SignHeading>What the operators did</SignHeading>
           <p className="rs-note">
             Each story is assembled from one exported run: its numbers, its events and, for AI models, the public reasons
             the model gave. Numbers in the circles refer to the five ideas above.
@@ -360,8 +377,8 @@ export default function Research() {
           <Picker items={items} />
         </section>
 
-        <section id="cost" className="rs-prose">
-          <h2>How many tokens did a run take?</h2>
+        <section id="cost" className="rs-prose rs-reveal">
+          <SignHeading>How many tokens did a run take?</SignHeading>
           <p>
             Each AI run makes {30} calls, one per simulated year. Subscription tools report tokens but not prices, so we
             plot tokens instead of dollars.
@@ -378,8 +395,8 @@ export default function Research() {
           )}
         </section>
 
-        <section id="method" className="rs-prose">
-          <h2>Method & credits</h2>
+        <section id="method" className="rs-prose rs-reveal">
+          <SignHeading>Method & credits</SignHeading>
           <p>
             The <a href="/methodology.html">full methodology</a> covers the data, every assumption, the scoring formula
             and its limits. The <a href="/reports/index.html">run reports</a> hold the earlier per-model write-ups. The
@@ -400,7 +417,9 @@ export default function Research() {
             this write-up are independent.
           </p>
         </section>
-      </main>
+        </main>
+      </div>
+      <Reveal />
       <footer className="rs-foot">
         <Link href="/">Toronto Subway Benchmark</Link> · simulated outcomes, not TTC forecasts
       </footer>
