@@ -10,7 +10,7 @@ The results are simulator outputs, not forecasts. This project is not affiliated
 
 ```sh
 npm ci
-npm run dev   # open http://127.0.0.1:3000
+npm run dev   # open http://127.0.0.1:3000 (research) or /simulation (simulator)
 npm test
 ```
 
@@ -22,7 +22,7 @@ You need Node 22.12 or later. No API keys or models are needed to run the app or
 - **Start a new run.** Click **New run**, set the budget, demand growth, asset wear, horizon and random seed, then pick an operator.
 - **Benchmark AI models.** Switch **New run** to *Model benchmark* to run several models on the same scenario and rank them against the non-AI policies.
 - **Read the example reports.** The [model run reports](public/reports/index.html) show finished AI runs, each with a short video.
-- **Explore the TTC data.** **TTC data** shows ridership, service and delay figures for each line and station. Open `/?history=1` for a separate delay-prediction challenge.
+- **Explore the TTC data.** **TTC data** shows ridership, service and delay figures for each line and station. Open `/simulation?history=1` for a separate delay-prediction challenge.
 
 ## AI operators
 
