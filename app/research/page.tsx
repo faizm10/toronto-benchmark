@@ -104,7 +104,7 @@ function StoryCard({ s, p, lines }: { s: Story; p: Panel; lines: [number, number
           <i data-n={n}>{n}</i>
           {ideas[s.idea]}
         </span>
-        <h4>{s.title}</h4>
+        <h3>{s.title}</h3>
         <p>{body}</p>
       </header>
       {(hasMap || s.figure) && (
@@ -159,7 +159,7 @@ function PanelView({ p, lines, engine }: { p: Panel; lines: [number, number][][]
             <a href={p.video}>Download the replay video</a>
           </video>
           <div>
-            <h5>Watch the full replay</h5>
+            <h3>Watch the full replay</h3>
             <p>Thirty simulated years in under half a minute, recorded from this run in the simulator. Silent; captions come from the exported run.</p>
             <p className="rs-replay-links">
               {p.report && <a href={p.report}>Full run report ↗</a>}
