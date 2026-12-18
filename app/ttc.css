@@ -1756,3 +1756,248 @@ fieldset.field {
     -webkit-line-clamp: 3;
   }
 }
+
+/* ---------- follow mode: the operator cursor and its caption ---------- */
+.follow-trail {
+  stroke: #4f8dff;
+  stroke-width: 12;
+  stroke-opacity: 0.32;
+  animation: follow-trail 0.5s ease-out;
+}
+.follow-trail[data-rejected] {
+  stroke: #e5484d;
+  stroke-dasharray: 6 8;
+}
+.follow-ping {
+  fill: none;
+  stroke: #4f8dff;
+  stroke-width: 2.5;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: follow-ping 1.4s ease-out infinite;
+}
+.follow-ping[data-rejected] {
+  stroke: #e5484d;
+}
+@keyframes follow-trail {
+  from {
+    stroke-opacity: 0;
+  }
+}
+@keyframes follow-ping {
+  from {
+    opacity: 0.9;
+    scale: 0.6;
+  }
+  to {
+    opacity: 0;
+    scale: 2.2;
+  }
+}
+.follow-cursor {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  will-change: transform;
+}
+.follow-cursor svg {
+  flex: none;
+  margin: -3px 0 0 -3px;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.45));
+}
+.follow-cursor path {
+  fill: #4f8dff;
+  stroke: #fff;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+.follow-cursor[data-rejected] path {
+  fill: #e5484d;
+}
+.follow-cursor__tag {
+  display: flex;
+  flex-direction: column;
+  max-width: 220px;
+  margin-top: 14px;
+  padding: 3px 8px 4px;
+  border-radius: 4px 9px 9px 9px;
+  background: #4f8dff;
+  color: #fff;
+  font-size: 11.5px;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.3);
+}
+.follow-cursor__tag b {
+  font-size: 10.5px;
+  font-weight: 650;
+  opacity: 0.85;
+}
+.follow-cursor[data-rejected] .follow-cursor__tag {
+  background: #e5484d;
+}
+.follow-card {
+  position: absolute;
+  z-index: 9;
+  right: 64px;
+  bottom: 280px;
+  width: min(360px, calc(100% - 28px));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px 10px;
+  background: color-mix(in oklab, var(--popover) 97%, transparent);
+}
+.follow-card__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.follow-card__mode {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.follow-card__mode i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4f8dff;
+}
+.follow-card__step {
+  margin-left: auto;
+  flex: none;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+.follow-card__status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.follow-card__status b {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.follow-card h2 {
+  margin: 2px 0 0;
+  font-size: 15.5px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+.follow-card__reason {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.follow-card__effect,
+.follow-card__note {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+.follow-card__foot {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.follow-card__foot > :last-child {
+  margin-left: auto;
+}
+.live-pill {
+  position: absolute;
+  z-index: 9;
+  top: 72px;
+  left: 50%;
+  translate: -50% 0;
+  max-width: min(560px, calc(100% - 28px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+}
+.live-pill > i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  animation: live-dot 1.2s ease-in-out infinite alternate;
+}
+.live-pill[data-state="stopped"] {
+  border-radius: 14px;
+}
+.live-pill[data-state="stopped"] > i {
+  background: #e5484d;
+  animation: none;
+}
+@keyframes live-dot {
+  to {
+    opacity: 0.3;
+  }
+}
+@media (max-width: 800px) {
+  /* The phone canvas is wider than the screen, so pin these to the viewport. */
+  .follow-card {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+  .follow-card__reason {
+    -webkit-line-clamp: 3;
+  }
+  .follow-card__effect {
+    display: none;
+  }
+  .follow-label {
+    display: none;
+  }
+  .follow-cursor__tag {
+    max-width: 150px;
+  }
+  .live-pill {
+    position: fixed;
+    top: 64px;
+    left: 12px;
+    right: 12px;
+    translate: none;
+    max-width: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .follow-trail,
+  .follow-ping,
+  .live-pill > i {
+    animation: none;
+  }
+}
