@@ -100,7 +100,7 @@ await context.addInitScript(
 );
 const page = await context.newPage();
 page.setDefaultTimeout(30000);
-await page.goto(base);
+await page.goto(new URL("/simulation", base).href);
 await page.waitForSelector("#timeline .scrub__tick");
 
 // Pick the run: same seed group, then the operator's option.
