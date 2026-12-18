@@ -18,5 +18,15 @@ const config: NextConfig = {
   devIndicators: false,
   experimental: { agentUpgrade: false },
   outputFileTracingExcludes: { "*": ["raw/**", ".venv/**", "replays/**"] },
+  // The research write-up is the home page and the simulator lives at /simulation. Keep older
+  // links working: /research, and simulator deep links that used to point at / (query strings
+  // are passed through to the destination).
+  async redirects() {
+    return [
+      { source: "/research", destination: "/", permanent: false },
+      { source: "/", has: [{ type: "query", key: "run" }], destination: "/simulation", permanent: false },
+      { source: "/", has: [{ type: "query", key: "history" }], destination: "/simulation", permanent: false },
+    ];
+  },
 };
 export default config;
