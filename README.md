@@ -18,15 +18,15 @@ You need Node 22.12 or later. No API keys or models are needed to run the app or
 
 ## What you can do
 
-- **Watch a replay.** The home page compares two operators over 30 years on a map, with a timeline, charts and a log of every decision.
-- **Start a new run.** Click **New run**, set the budget, demand growth, asset wear, horizon and random seed, then pick an operator.
-- **Benchmark AI models.** Switch **New run** to *Model benchmark* to run several models on the same scenario and rank them against the non-AI policies.
+- **Watch an AI operator.** `/simulation` opens on the best checked-in AI run and follows it decision by decision on the map, against a non-AI comparator, with a timeline, charts and a log of every decision. Pick another model from the **Models** tab.
+- **Run a model.** Open **Run a model**, pick a local Ollama model, your Claude or ChatGPT plan, or a hosted API, and set the budget, demand growth, asset wear, horizon and random seed under *Scenario*.
+- **Benchmark AI models.** Switch **Run a model** to *Model benchmark* to run several models on the same scenario and rank them against the non-AI policies.
 - **Read the example reports.** The [model run reports](public/reports/index.html) show finished AI runs, each with a short video.
 - **Explore the TTC data.** **TTC data** shows ridership, service and delay figures for each line and station. Open `/simulation?history=1` for a separate delay-prediction challenge.
 
 ## AI operators
 
-AI runs are optional and only start when you press **Start**. The dialog shows how many model calls a run will make first.
+AI runs are optional and only start when you press **Start**. The **Run a model** tab shows how many model calls a run will make first.
 
 | Option | Setup | Who pays |
 | --- | --- | --- |

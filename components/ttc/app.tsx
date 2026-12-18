@@ -19,10 +19,14 @@ import { Explorer } from "./history/explorer";
 import { fmt, LINES, stationXY, type History, type Network } from "@/lib/ttc";
 import { ontarioLine } from "@/lib/engine/ontario.js";
 import type { XY } from "@/lib/map-engine";
+import type { CatalogEntry } from "./replay/types";
 
 type Data = { net: Network; history: History };
 
-export function App() {
+// Lines and stations never change; neither does the checked-in run list.
+const none: CatalogEntry[] = [];
+
+export function App({ catalog = none }: { catalog?: CatalogEntry[] }) {
   const params = useSearchParams();
   const legacy = params.has("history");
   const [data, setData] = React.useState<Data | null>(null);
@@ -56,10 +60,10 @@ export function App() {
         </main>
       </div>
     );
-  return <Shell data={data} legacy={legacy} />;
+  return <Shell data={data} legacy={legacy} catalog={catalog} />;
 }
 
-function Shell({ data: { net, history }, legacy }: { data: Data; legacy: boolean }) {
+function Shell({ data: { net, history }, legacy, catalog }: { data: Data; legacy: boolean; catalog: CatalogEntry[] }) {
   const { resolvedTheme, setTheme } = useTheme();
   const theme = resolvedTheme === "light" ? "light" : "dark";
   const [sim, setSim] = React.useState(true);
@@ -84,11 +88,16 @@ function Shell({ data: { net, history }, legacy }: { data: Data; legacy: boolean
     const points: XY[] = lines.flatMap((n) => net[n].path);
     if (sim) points.push(...(replay.current?.points() ?? []));
     else points.push(...ontarioLine.stations.map((s) => s.xy as XY));
+    // The replay keeps an operator column on the left, the decision feed on the right and the
+    // timeline between them: fit the network to the space they leave.
+    const c = el.getBoundingClientRect();
+    const box = (id: string) => (sim && !narrow ? document.getElementById(id)?.getBoundingClientRect() : undefined);
+    const [op, feed, dock] = [box("operator"), box("feed"), box("dock")];
     map.current?.fit(points, {
-      left: sim && !narrow ? Math.min(330, el.clientWidth * 0.26) : narrow ? 23 : 70,
-      right: narrow ? 24 : sim ? Math.min(260, el.clientWidth * 0.2) : 55,
+      left: op ? op.right - c.left + 16 : sim && !narrow ? Math.min(330, el.clientWidth * 0.26) : narrow ? 23 : 70,
+      right: feed ? c.right - feed.left + 16 : narrow ? 24 : sim ? Math.min(260, el.clientWidth * 0.2) : 55,
       top: sim ? (narrow ? 118 : 80) : narrow ? 120 : 90,
-      bottom: sim ? (narrow ? 250 : 262) : narrow ? 145 : 175,
+      bottom: dock ? c.bottom - dock.top + 16 : sim ? (narrow ? 250 : 262) : narrow ? 145 : 175,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sim, filter, net]);
@@ -239,6 +248,7 @@ function Shell({ data: { net, history }, legacy }: { data: Data; legacy: boolean
                   ref={replay}
                   net={net}
                   hist={history}
+                  catalog={catalog}
                   onOpenData={toData}
                   onSources={() => setSources("top")}
                   focus={(xy) => map.current?.focus(xy)}
