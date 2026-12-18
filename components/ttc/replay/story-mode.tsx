@@ -26,8 +26,8 @@ export function storySteps(run: Run): StoryStep[] {
   });
 }
 
-// Story mode: a small card that walks through a run's stories year by year. Opened from
-// /research with ?run=…&story=<key>; closing it leaves the replay where it is.
+// Story mode: a small card that walks through a run's stories year by year. Opened from the
+// research page (/) with /simulation?run=…&story=<key>; closing it leaves the replay where it is.
 export function StoryMode({
   steps,
   at,
@@ -57,7 +57,13 @@ export function StoryMode({
   if (!s) return null;
   const n = ideaKeys.indexOf(s.idea) + 1;
   const back = (e: React.MouseEvent<HTMLAnchorElement>) => {
-    if (document.referrer.includes("/research") && history.length > 1) {
+    // Came straight from the research page: go back so its scroll position is kept.
+    let fromResearch = false;
+    try {
+      const r = new URL(document.referrer);
+      fromResearch = r.origin === location.origin && r.pathname === "/";
+    } catch {}
+    if (fromResearch && history.length > 1) {
       e.preventDefault();
       history.back();
     }
@@ -75,7 +81,7 @@ export function StoryMode({
       }}
     >
       <header className="story-card__head">
-        <a href="/research#stories" className="story-card__back" aria-label="Back to the research stories" onClick={back}>
+        <a href="/#stories" className="story-card__back" aria-label="Back to the research stories" onClick={back}>
           <ChevronLeft />
         </a>
         <span className="story-card__mode">Story mode</span>
