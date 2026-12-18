@@ -433,139 +433,39 @@
   }
 }
 
-/* ---------- chip table of contents (below 1100px) ---------- */
+/* ---------- chip table of contents, centred under the hero ---------- */
 .rs-toc {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  justify-content: center;
+  gap: 8px;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 8px var(--rs-gutter) 0;
+  padding: 28px var(--rs-gutter) 0;
 }
 .rs-toc a {
-  padding: 5px 13px;
+  padding: 6px 14px;
   border: 1px solid var(--rs-edge);
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--rs-dim);
   background: rgb(20 20 18 / 40%);
+  transition:
+    color 150ms var(--rs-ease),
+    border-color 150ms var(--rs-ease);
+}
+.rs-toc a:hover {
+  color: var(--rs-ink-strong);
+  border-color: var(--rs-accent);
 }
 
-/* ---------- layout: rail + body ---------- */
+/* ---------- layout: one centred column ---------- */
 .rs-layout {
   max-width: 1500px;
   margin: 0 auto;
 }
-.rs-rail {
-  display: none;
-}
-@media (min-width: 1100px) {
-  .rs-toc {
-    display: none;
-  }
-  .rs-layout {
-    display: grid;
-    grid-template-columns: 250px minmax(0, 1fr);
-    gap: 24px;
-    padding: 0 24px;
-  }
-  .rs-rail {
-    position: sticky;
-    top: 92px;
-    align-self: start;
-    display: flex;
-    flex-direction: column;
-    gap: 26px;
-    max-height: calc(100dvh - 108px);
-    overflow-y: auto;
-    padding: 64px 4px 16px 6px;
-    scrollbar-width: none;
-  }
-}
-.rs-rail > ol {
-  position: relative;
-  display: grid;
-  gap: 2px;
-}
-.rs-rail > ol::before {
-  content: "";
-  position: absolute;
-  left: 7px;
-  top: 12px;
-  bottom: 12px;
-  width: 4px;
-  border-radius: 2px;
-  background: var(--rs-accent);
-}
-.rs-rail > ol > li > a {
-  position: relative;
-  display: block;
-  padding: 7px 0 7px 32px;
-  font-size: 14.5px;
-  line-height: 1.3;
-  color: var(--rs-dim);
-  transition: color 150ms var(--rs-ease);
-}
-.rs-rail > ol > li > a::before {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 8px;
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2.5px solid #fff;
-  background: var(--rs-paper);
-  transition: background-color 200ms var(--rs-ease);
-}
-.rs-rail > ol > li > a:hover {
-  color: var(--rs-ink-strong);
-}
-.rs-rail li[data-active] > a {
-  color: var(--rs-ink-strong);
-  font-weight: 700;
-}
-.rs-rail li[data-active] > a::before {
-  background: #fff;
-}
-.rs-rail-sub {
-  display: grid;
-  gap: 2px;
-  margin: 2px 0 6px;
-}
-.rs-rail-sub a {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 5px 0 5px 0;
-  font-size: 13px;
-  line-height: 1.3;
-  color: var(--rs-dim);
-}
-.rs-rail-sub a:hover {
-  color: var(--rs-ink-strong);
-}
-.rs-rail-sub i {
-  flex: none;
-  width: 18px;
-  height: 18px;
-  margin-top: -1px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-style: normal;
-  font-size: 11px;
-  font-weight: 700;
-  box-shadow: 0 0 0 3px var(--rs-paper);
-}
-.rs-rail-cta {
-  display: grid;
-  gap: 10px;
-  padding-right: 8px;
-}
 
-/* Line-coloured number badges, shared by the rail, idea cards and stories. */
+/* Line-coloured number badges, shared by the idea cards and stories. */
 [data-n="1"] > i,
 i[data-n="1"],
 .rs-badge[data-n="1"] {
@@ -626,7 +526,21 @@ i[data-n="5"],
 }
 .rs-note {
   max-width: 700px;
-  margin-bottom: 20px;
+  margin: 0 auto 20px;
+}
+/* Short centred intro under a sign heading. */
+.rs-intro {
+  max-width: 640px;
+  margin: -8px auto 28px;
+  text-align: center;
+  text-wrap: balance;
+  font-size: 16.5px;
+  line-height: 1.55;
+  color: var(--rs-dim);
+}
+.rs-prose .rs-source {
+  text-align: center;
+  text-wrap: balance;
 }
 .rs-sub {
   margin: 44px 0 8px;
@@ -672,7 +586,9 @@ i[data-n="5"],
   display: flex;
   align-items: center;
   gap: 16px;
-  margin: 0 0 28px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 28px;
   padding: 24px 30px 20px 22px;
   border-radius: 3px;
   background:
@@ -1107,6 +1023,7 @@ i[data-n="5"],
 }
 .rs-panel-note {
   margin-top: 18px;
+  text-align: center;
   font-size: 14px;
   color: var(--rs-dim);
 }
@@ -1433,6 +1350,7 @@ i[data-n="5"],
   margin: 88px auto 0;
   padding: 24px var(--rs-gutter) 40px;
   border-top: 1px solid var(--rs-edge);
+  text-align: center;
   font-size: 13.5px;
   color: var(--rs-dim);
 }
@@ -2222,10 +2140,6 @@ i[data-n="5"],
 }
 .rs-headline .rs-lede {
   margin: 0;
-}
-.rs-measure {
-  max-width: 700px;
-  margin-bottom: 18px;
 }
 .rs-fig {
   margin: 0;
