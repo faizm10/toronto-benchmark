@@ -43,6 +43,7 @@ const providerNames: Record<string, string> = {
   xai: "xAI",
   "claude-code": "Claude subscription",
   codex: "ChatGPT subscription",
+  "grok-build": "SuperGrok subscription",
 };
 
 export const label = (r: Run) =>

@@ -231,10 +231,10 @@ export function NewRun({
     {
       id: "plan",
       title: "Your subscription",
-      note: "Claude or ChatGPT plan, through the claude or codex CLI.",
+      note: "Claude, ChatGPT or SuperGrok plan, through the claude, codex or grok CLI.",
       list: plan,
       ready: plan.length ? [...new Set(plan.map((o) => o.label))].join(", ") + " · CLI found" : "No subscription CLI found",
-      empty: "Install and log in to the claude or codex CLI, then reload.",
+      empty: "Install and log in to the claude, codex or grok CLI, then reload.",
     },
     {
       id: "hosted",
