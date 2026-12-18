@@ -14,9 +14,11 @@ export const familyName = (f: Family) => (f === "policy" ? "Non-AI policy" : mar
 
 export function ProviderLogo({ family, size = 22, title }: { family: Family; size?: number; title?: string }) {
   const label = title ?? familyName(family);
+  // An empty title marks a decorative badge next to text that already names the provider.
+  const a11y = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
   if (family === "policy")
     return (
-      <svg className="rs-logo" width={size} height={size} viewBox="0 0 24 24" role="img" aria-label={label}>
+      <svg className="rs-logo" width={size} height={size} viewBox="0 0 24 24" {...a11y}>
         <circle cx="12" cy="12" r="11" fill="#2a2926" stroke="#fffdf7" strokeOpacity="0.55" strokeWidth="1.2" />
         {/* signal head over a short length of track: a rule-following, non-AI operator */}
         <rect x="9.3" y="5" width="5.4" height="9" rx="2.7" fill="#fffdf7" />
@@ -27,7 +29,7 @@ export function ProviderLogo({ family, size = 22, title }: { family: Family; siz
     );
   const m = marks[family] ?? marks.local;
   return (
-    <svg className="rs-logo" width={size} height={size} viewBox="0 0 24 24" role="img" aria-label={label}>
+    <svg className="rs-logo" width={size} height={size} viewBox="0 0 24 24" {...a11y}>
       <circle cx="12" cy="12" r="10.8" fill="#1a1a18" stroke={m.ring} strokeWidth="1.6" />
       <text x="12" y="16.2" textAnchor="middle" fontSize="12" fontWeight="700" fill={m.ring} fontFamily="inherit">
         {m.letter}
