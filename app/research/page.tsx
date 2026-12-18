@@ -76,8 +76,9 @@ const counted: Record<string, string> = {
 };
 const reason = /\s*Its public reason: (“[^”]*”)\s*/;
 
-// The simulator state a story points at: an export, or a policy on a seed, at a year.
-function simLink(p: Panel, year?: number, focus?: string | null) {
+// The simulator state a story points at: an export, or a policy on a seed, at a year. With a
+// story key the simulator opens in story mode at that story.
+function simLink(p: Panel, year?: number, focus?: string | null, story?: string) {
   const q = new URLSearchParams();
   if (p.run) q.set("run", p.run);
   else if (p.policy) {
@@ -86,6 +87,7 @@ function simLink(p: Panel, year?: number, focus?: string | null) {
   } else return null;
   if (year) q.set("year", String(year));
   if (focus) q.set("focus", focus);
+  if (story) q.set("story", story);
   return "/?" + q.toString();
 }
 
@@ -93,7 +95,7 @@ function StoryCard({ s, p, lines }: { s: Story; p: Panel; lines: [number, number
   const n = ideaNumber(s.idea);
   const m = s.body.match(reason);
   const body = m ? s.body.replace(reason, " ").trim() : s.body;
-  const link = simLink(p, s.year, s.map?.focus);
+  const link = simLink(p, s.year, s.map?.focus, s.key);
   const hasMap = !!s.map && s.map.paths.length > 0;
   return (
     <li className="rs-story" data-idea={s.idea} id={"story-" + p.key + "-" + s.key}>
@@ -240,7 +242,7 @@ export default function Research() {
         <nav aria-label="Research" className="rs-float rs-topnav">
           <a href="#results">Results</a>
           <a href="#stories">Stories</a>
-          <a href="/methodology.html">Methodology</a>
+          <a href="/research/methodology">Methodology</a>
         </nav>
         <Link href="/" className="rs-float rs-open">
           Open simulator
@@ -490,7 +492,7 @@ export default function Research() {
         <section id="method" className="rs-prose rs-reveal">
           <SignHeading>Method & credits</SignHeading>
           <p>
-            The <a href="/methodology.html">full methodology</a> covers the data, every assumption, the scoring formula
+            The <a href="/research/methodology">full methodology</a> covers the data, every assumption, the scoring formula
             and its limits. The <a href="/reports/index.html">run reports</a> hold the earlier per-model write-ups. The
             simulator, prompt and exports are in the repository, and every run can be replayed exactly from its export.
           </p>
