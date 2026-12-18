@@ -10,7 +10,7 @@ Append the actual task and any acceptance criteria. Share the commit SHA alongsi
 
 ## What is running
 
-The project is a Next.js 16 App Router site (React 19, TypeScript, Tailwind v4, shadcn/ui and Fabric Kit). It wraps a JavaScript simulation engine in `lib/engine/` and has optional loopback inference routes in `app/api/bench/`. Those routes serve local Ollama models and hosted Anthropic, OpenAI or Google models when their keys are set. Start with Node 22.12+, `npm ci` and `npm run dev`. Open http://127.0.0.1:3000. No provider key is needed. Baseline replay works on any Next.js host. The model endpoints are for a local machine only.
+The project is a Next.js 16 App Router site (React 19, TypeScript, Tailwind v4, shadcn/ui and Fabric Kit). It wraps a JavaScript simulation engine in `lib/engine/` and has optional loopback inference routes in `app/api/bench/`. Those routes serve local Ollama models and hosted Anthropic, OpenAI or Google models when their keys are set. Start with Node 22.12+, `npm ci` and `npm run dev`. Open http://127.0.0.1:3000 for the research write-up and `/simulation` for the simulator. No provider key is needed. Baseline replay works on any Next.js host. The model endpoints are for a local machine only.
 
 | View | What to inspect |
 | --- | --- |
@@ -18,7 +18,7 @@ The project is a Next.js 16 App Router site (React 19, TypeScript, Tailwind v4, 
 | Scores & export | Six separate scores, underlying metrics, seed sensitivity, demand stress tests and JSON download for both runs. |
 | TTC data | Source map, line filters, station details, historical incident years, budgets and Bloor–Yonge scenarios. |
 | Ontario Line | Approximate dashed line, station list, Bloor–Yonge forecast and the seeded opening assumption. |
-| `/?history=1` | Separate location-selection backtest for 2019–2026. The recorded Qwen result concerns that task alone. |
+| `/simulation?history=1` | Separate location-selection backtest for 2019–2026. The recorded Qwen result concerns that task alone. |
 | `/methodology.html` | Assumptions, source periods, project rules, score formulas and interpretation limits. |
 
 ## One useful regression case
