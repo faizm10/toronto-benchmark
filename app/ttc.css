@@ -1069,7 +1069,7 @@ small.cite {
 .action small {
   color: var(--muted-foreground);
 }
-#program {
+#program.panel-card {
   top: 66px;
   right: 14px;
   width: 260px;
@@ -1519,7 +1519,7 @@ fieldset.field {
     width: auto;
     max-height: calc(100% - 60px - 238px);
   }
-  #program {
+  #program.panel-card {
     top: 106px;
     left: 10px;
     right: 10px;
@@ -1843,98 +1843,10 @@ fieldset.field {
 .follow-cursor[data-rejected] .follow-cursor__tag {
   background: #e5484d;
 }
-.follow-card {
-  position: absolute;
-  z-index: 9;
-  right: 64px;
-  bottom: 280px;
-  width: min(360px, calc(100% - 28px));
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 12px 10px;
-  background: color-mix(in oklab, var(--popover) 97%, transparent);
-}
-.follow-card__head {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.follow-card__mode {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 11.5px;
-  font-weight: 650;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--muted-foreground);
-}
-.follow-card__mode i {
-  flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #4f8dff;
-}
-.follow-card__step {
-  margin-left: auto;
-  flex: none;
-  font-size: 12.5px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted-foreground);
-}
-.follow-card__status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--muted-foreground);
-}
-.follow-card__status b {
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 650;
-}
-.follow-card h2 {
-  margin: 2px 0 0;
-  font-size: 15.5px;
-  line-height: 1.3;
-  font-weight: 700;
-}
-.follow-card__reason {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 5;
-  overflow: hidden;
-  font-size: 13.5px;
-  line-height: 1.5;
-}
-.follow-card__effect,
-.follow-card__note {
-  font-size: 11.5px;
-  line-height: 1.4;
-  color: var(--muted-foreground);
-}
-.follow-card__foot {
-  display: flex;
-  gap: 6px;
-  margin-top: 6px;
-}
-.follow-card__foot > :last-child {
-  margin-left: auto;
-}
 .live-pill {
   position: absolute;
   z-index: 9;
-  top: 72px;
+  top: 14px;
   left: 50%;
   translate: -50% 0;
   max-width: min(560px, calc(100% - 28px));
@@ -1966,22 +1878,6 @@ fieldset.field {
   }
 }
 @media (max-width: 800px) {
-  /* The phone canvas is wider than the screen, so pin these to the viewport. */
-  .follow-card {
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    width: auto;
-  }
-  .follow-card__reason {
-    -webkit-line-clamp: 3;
-  }
-  .follow-card__effect {
-    display: none;
-  }
-  .follow-label {
-    display: none;
-  }
   .follow-cursor__tag {
     max-width: 150px;
   }
@@ -1999,5 +1895,719 @@ fieldset.field {
   .follow-ping,
   .live-pill > i {
     animation: none;
+  }
+}
+
+/* ---------- replay layout: operator column · map · decision feed, timeline between ---------- */
+.canvas {
+  --op-w: 336px;
+  --feed-w: 336px;
+}
+.op-panel {
+  top: 14px;
+  left: 14px;
+  bottom: 14px;
+  width: var(--op-w);
+}
+.op-panel.folded {
+  bottom: auto;
+}
+.app-shell.sim:has(#feed) .bench-actions {
+  right: 14px;
+}
+.feed-panel {
+  top: 62px;
+  right: 14px;
+  bottom: 14px;
+  width: var(--feed-w);
+}
+.dock--replay {
+  left: calc(var(--op-w) + 28px);
+  right: calc(var(--feed-w) + 28px);
+  bottom: 22px;
+  width: auto;
+  translate: none;
+}
+.app-shell.sim:has(#feed) .zoom {
+  top: 14px;
+  bottom: auto;
+  right: calc(var(--feed-w) + 28px);
+}
+/* Attribution sits beside the zoom buttons: the timeline covers the bottom of the map. */
+.app-shell.sim:has(#feed) :is(.maplibregl-ctrl-bottom-right, .mapboxgl-ctrl-bottom-right, .leaflet-bottom.leaflet-right) {
+  top: 8px;
+  bottom: auto;
+  right: calc(var(--feed-w) + 72px);
+}
+.dock--replay #chart .ch-pill--y {
+  display: none;
+}
+.app-shell.sim:has(#feed) .story-card {
+  right: 14px;
+  width: var(--feed-w);
+}
+
+/* Segmented tabs shared by the operator panel and the feed. */
+.seg-tabs {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  margin: 0 10px;
+  padding: 3px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+.feed-panel > .seg-tabs {
+  margin-top: 10px;
+}
+.seg-tabs > button {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted-foreground);
+}
+.seg-tabs > button:hover {
+  color: var(--foreground);
+}
+.seg-tabs > button[aria-selected="true"] {
+  color: var(--foreground);
+  background: var(--popover);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
+}
+.seg-tabs > button:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 1px;
+}
+
+/* Operator panel */
+.op-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 10px 10px 12px;
+}
+.op-logo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+.op-who {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+}
+.op-who b {
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.op-who small {
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.op-who small:first-child {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.op-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.op-body[hidden],
+.op-scroll[hidden],
+.feed-scroll[hidden] {
+  display: none;
+}
+.op-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px 12px 14px;
+  font-size: 13px;
+}
+.choices-body.card-body {
+  padding: 0;
+  overflow: visible;
+}
+.op-year {
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* Model gallery */
+.gallery {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.gallery-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.gallery-group h4 {
+  margin: 0 0 3px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.gallery-earlier > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.gallery-earlier > summary::-webkit-details-marker {
+  display: none;
+}
+.gallery-earlier > summary h4 {
+  display: inline;
+}
+.gallery-earlier > summary h4::after {
+  content: " +";
+}
+.gallery-earlier[open] > summary h4::after {
+  content: " −";
+}
+.model-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 7px 10px 7px 7px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  text-align: left;
+}
+.model-card:is(button):hover:not(:disabled) {
+  background: color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+.model-card[data-active] {
+  border-color: color-mix(in oklab, var(--accent-blue) 50%, transparent);
+  background: color-mix(in oklab, var(--accent-blue) 10%, transparent);
+}
+.model-card:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.model-card:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 1px;
+}
+.model-card__rank {
+  position: absolute;
+  z-index: 1;
+  left: 2px;
+  top: 2px;
+  display: grid;
+  place-items: center;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 3px;
+  border-radius: 8px;
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 750;
+  color: var(--background);
+  background: var(--foreground);
+}
+.model-card__logo {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+.model-card__name,
+.model-card__score {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+.model-card__name b {
+  font-size: 13.5px;
+  font-weight: 650;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.model-card__name small,
+.model-card__score small {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.model-card__score {
+  align-items: flex-end;
+}
+.model-card__score b {
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.model-card__pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  animation: live-dot 1.2s ease-in-out infinite alternate;
+}
+.model-card--live[data-state="stopped"] .model-card__pulse {
+  background: #e5484d;
+  animation: none;
+}
+.gallery-run {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px dashed color-mix(in oklab, var(--foreground) 22%, transparent);
+  border-radius: 12px;
+  text-align: left;
+}
+.gallery-run:hover:not(:disabled) {
+  border-color: var(--accent-blue);
+  background: color-mix(in oklab, var(--accent-blue) 6%, transparent);
+}
+.gallery-run b {
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.gallery-run small,
+.gallery-note,
+.gallery-empty {
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--muted-foreground);
+}
+
+/* Run a model */
+.run-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.run-mode {
+  display: flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+.run-mode__opt {
+  position: relative;
+  flex: 1;
+  height: 28px;
+  line-height: 28px;
+  border-radius: 7px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  cursor: pointer;
+}
+.run-mode__opt input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.run-mode__opt:has(input:checked) {
+  color: var(--foreground);
+  background: var(--popover);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.14);
+}
+.run-mode__opt:has(input:focus-visible) {
+  outline: 2px solid var(--accent-blue);
+}
+.run-lede {
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.run-warn {
+  font-size: 12px;
+  color: #e5484d;
+}
+.run-sources {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.run-source,
+.run-scenario {
+  min-width: 0;
+  margin: 0;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--glass-edge);
+  border-radius: 12px;
+}
+.run-source {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.run-source > legend {
+  float: left;
+  width: 100%;
+  padding: 0 0 4px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+}
+.run-source > legend,
+.run-source > summary,
+.run-scenario > summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.run-source > summary,
+.run-scenario > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.run-source > summary::-webkit-details-marker,
+.run-scenario > summary::-webkit-details-marker {
+  display: none;
+}
+.run-baselines[open] > summary,
+.run-scenario[open] > summary {
+  margin-bottom: 6px;
+}
+.run-source b,
+.run-scenario b {
+  font-size: 13px;
+  font-weight: 650;
+}
+.run-source > legend small,
+.run-source > summary small,
+.run-scenario > summary small {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.run-source[data-ready] > legend small {
+  color: #0f9f6e;
+}
+.run-model {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.run-model:hover {
+  background: color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+.run-model:has(input:checked) {
+  background: color-mix(in oklab, var(--accent-blue) 11%, transparent);
+}
+.run-model input {
+  accent-color: var(--accent-blue);
+}
+.run-model small {
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+.run-empty,
+.run-note {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+.run-scenario #params {
+  margin-bottom: 6px;
+}
+.run-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* Decision feed */
+.feed-panel {
+  display: flex;
+  flex-direction: column;
+}
+.feed-sub {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px 4px;
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.feed-sub > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.feed-sub i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #8a94a6;
+}
+.feed-sub i[data-ai] {
+  background: var(--accent-blue);
+}
+#feed-step {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+.feed-scroll {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.feed {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.feed-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 4px 8px 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+.feed-list > li {
+  border-radius: 10px;
+}
+.feed-list > li[data-current] {
+  background: color-mix(in oklab, var(--accent-blue) 10%, transparent);
+  box-shadow: inset 3px 0 0 var(--accent-blue);
+}
+.feed-list > li[data-current][data-rejected] {
+  background: rgb(229 72 77 / 0.09);
+  box-shadow: inset 3px 0 0 #e5484d;
+}
+.feed-row {
+  display: grid;
+  grid-template-columns: 6px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 8px 7px 11px;
+  border-radius: 10px;
+  text-align: left;
+  font-size: 13px;
+}
+.feed-row:hover {
+  background: color-mix(in oklab, var(--foreground) 5%, transparent);
+}
+.feed-row:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: -2px;
+}
+.feed-row > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--foreground) 28%, transparent);
+}
+.feed-list > li[data-current] .feed-row > i {
+  background: var(--accent-blue);
+}
+.feed-list > li[data-rejected] .feed-row > i {
+  background: #e5484d;
+}
+.feed-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.feed-list > li[data-current] .feed-title {
+  font-weight: 650;
+  white-space: normal;
+}
+.feed-row > small {
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.feed-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 10px 10px 26px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.feed-detail small {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+.feed-note {
+  flex: none;
+  padding: 8px 14px 10px;
+  border-top: 1px solid var(--glass-edge);
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted-foreground);
+}
+.plan-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  padding: 8px 14px 14px;
+  overflow: auto;
+  font-size: 13px;
+}
+.dock--replay #chart .ch-plot {
+  height: 92px;
+}
+
+@media (max-width: 1240px) {
+  .canvas {
+    --op-w: 292px;
+    --feed-w: 296px;
+  }
+  /* The timeline gets narrow between the two columns: keep the headline number and the
+     scrubber, drop the mini chart and the field labels. */
+  .dock--replay #chart,
+  .dock--replay .dock-field > span {
+    display: none;
+  }
+  .dock--replay #plot {
+    grid-template-columns: 1fr;
+  }
+  .dock--replay #summary {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 10px;
+  }
+  .dock--replay #summary strong {
+    font-size: 20px;
+  }
+  .dock--replay .dock-selects {
+    margin-left: 0;
+  }
+}
+@media (max-width: 800px) {
+  .op-panel {
+    top: 10px;
+    left: 10px;
+    right: 110px;
+    bottom: auto;
+    width: auto;
+    max-height: 62%;
+  }
+  .op-head {
+    padding: 6px 6px 6px 8px;
+    gap: 8px;
+  }
+  .op-logo {
+    width: 32px;
+    height: 32px;
+  }
+  .op-who b {
+    font-size: 14px;
+  }
+  .op-who small:first-child {
+    display: none;
+  }
+  .op-panel:not(.folded) {
+    right: 10px;
+    z-index: 10;
+    background: var(--background);
+    backdrop-filter: none;
+  }
+  .app-shell.sim:has(#feed) :is(.maplibregl-ctrl-bottom-right, .mapboxgl-ctrl-bottom-right, .leaflet-bottom.leaflet-right) {
+    top: 56px;
+    right: 4px;
+  }
+  .app-shell.sim:has(#feed) .bench-actions {
+    top: 10px;
+    right: 10px;
+  }
+  .feed-panel {
+    position: fixed;
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: calc(var(--dock-h, 200px) + 14px);
+    width: auto;
+    max-height: 32dvh;
+  }
+  .feed-panel > .seg-tabs {
+    margin-top: 6px;
+  }
+  .feed-sub {
+    padding-top: 6px;
+  }
+  .feed-note {
+    display: none;
+  }
+  .dock--replay {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+  }
+  .dock--replay #chart .ch-plot {
+    height: 56px;
+  }
+  .app-shell.sim:has(#feed) .story-card {
+    width: auto;
   }
 }
