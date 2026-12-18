@@ -16,6 +16,7 @@ const providers: Record<string, string> = {
   anthropic: "Anthropic API",
   openai: "OpenAI API",
   google: "Google API",
+  xai: "xAI API",
   "claude-code": "Claude Code CLI · your Claude plan",
   codex: "Codex CLI · your ChatGPT plan",
 };
