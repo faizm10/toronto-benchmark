@@ -86,8 +86,15 @@ export function ProjectLayer({ frame, onProject }: { frame: Frame; onProject: (i
   );
 }
 
-export function CapitalPlan({ frame, onProject }: { frame: Frame; onProject: (id: string) => void }) {
+// The capital plan as its own collapsible card, or `embedded` as plain content for a tab.
+export function CapitalPlan({ frame, onProject, embedded }: { frame: Frame; onProject: (id: string) => void; embedded?: boolean }) {
   const [open, setOpen] = React.useState(() => typeof window === "undefined" || innerWidth >= 800);
+  if (embedded)
+    return (
+      <div id="program" className="plan-body">
+        <PlanBody frame={frame} onProject={onProject} />
+      </div>
+    );
   return (
     <section id="program" className={"glass panel-card" + (open ? "" : " collapsed")}>
       <button id="programToggle" className="card-head" onClick={() => setOpen(!open)} aria-expanded={open}>
@@ -96,6 +103,16 @@ export function CapitalPlan({ frame, onProject }: { frame: Frame; onProject: (id
       </button>
       {open && (
         <div className="card-body">
+          <PlanBody frame={frame} onProject={onProject} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+function PlanBody({ frame, onProject }: { frame: Frame; onProject: (id: string) => void }) {
+  return (
+        <>
           <div className="balance">
             {cash(frame.capital)} <span>capital left</span>
           </div>
@@ -132,9 +149,7 @@ export function CapitalPlan({ frame, onProject }: { frame: Frame; onProject: (id
             </div>
             <small>Concepts only. No engineering or planning approval.</small>
           </details>
-        </div>
-      )}
-    </section>
+        </>
   );
 }
 
