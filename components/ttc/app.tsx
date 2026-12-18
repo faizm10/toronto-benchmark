@@ -3,22 +3,7 @@
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { useTheme } from "next-themes";
-import {
-  BookOpen,
-  BrainCircuit,
-  History as HistoryIcon,
-  Map as MapIcon,
-  Maximize,
-  Minus,
-  Moon,
-  Newspaper,
-  Plus,
-  Sun,
-  TrainFront,
-  TriangleAlert,
-  Users,
-  Waypoints,
-} from "lucide-react";
+import { BookOpen, Maximize, Minus, Moon, Newspaper, Plus, Sun, TriangleAlert, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -190,39 +175,40 @@ function Shell({ data: { net, history }, legacy }: { data: Data; legacy: boolean
     <div className={"app-shell" + (sim ? " sim" : " data")}>
       <header className="app-header">
         <div className="brand">
-          <span className="brand-mark">
-            <TrainFront className="size-4" />
+          {/* Line bullets for Lines 1, 2 and 4, as on /research. */}
+          <span className="brand-lines" aria-hidden>
+            <i />
+            <i />
+            <i />
           </span>
           <span className="brand-name">
             TTC Subway Benchmark
-            <small>{legacy ? "Historical review challenge" : "Toronto · simulated operators"}</small>
+            {legacy && <small>Historical review challenge</small>}
           </span>
         </div>
+        {/* The three views are one segmented switch; Sources and Research are plain links. */}
         <nav className="app-nav" aria-label="Views">
-          <Button variant={sim ? "secondary" : "ghost"} size="sm" id="explore" aria-pressed={sim} onClick={() => (setSim(true), setSelected(""), setImpact(false))}>
-            {legacy ? <HistoryIcon /> : <BrainCircuit />}
+          <Button variant="ghost" size="sm" id="explore" aria-pressed={sim} onClick={() => (setSim(true), setSelected(""), setImpact(false))}>
             {legacy ? "Challenge" : "Replay"}
           </Button>
-          <Button variant={!sim && !impact ? "secondary" : "ghost"} size="sm" id="overview" aria-pressed={!sim && !impact} onClick={() => (toData(), home())}>
-            <MapIcon />
+          <Button variant="ghost" size="sm" id="overview" aria-pressed={!sim && !impact} onClick={() => (toData(), home())}>
             Network
           </Button>
-          <Button variant={!sim && impact ? "secondary" : "ghost"} size="sm" id="impact" aria-pressed={!sim && impact} onClick={() => (setSim(false), openStationAfterSwitch())}>
-            <Waypoints />
-            <span className="hidden md:inline">Bloor–Yonge · </span>Ontario Line
-          </Button>
-          <Button variant="ghost" size="sm" id="sources" onClick={() => setSources("top")}>
-            <BookOpen />
-            <span className="hidden md:inline">Sources</span>
-          </Button>
-          <Button variant="ghost" size="sm" id="research" asChild>
-            <a href="/research">
-              <Newspaper />
-              Research
-            </a>
+          <Button variant="ghost" size="sm" id="impact" aria-pressed={!sim && impact} onClick={() => (setSim(false), openStationAfterSwitch())}>
+            Ontario Line
           </Button>
         </nav>
         <div className="header-tools">
+          <Button variant="ghost" size="sm" id="sources" className="header-link" aria-label="Sources" onClick={() => setSources("top")}>
+            <BookOpen className="header-link-icon" />
+            <span>Sources</span>
+          </Button>
+          <Button variant="ghost" size="sm" id="research" className="header-link" asChild>
+            <a href="/" aria-label="Research">
+              <Newspaper className="header-link-icon" />
+              <span>Research</span>
+            </a>
+          </Button>
           <StationSearch net={net} onPick={(k) => openStation(k)} />
           <Tooltip>
             <TooltipTrigger asChild>
