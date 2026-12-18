@@ -6,10 +6,10 @@
 // Each seed is one model call per simulated year (30 by default). Hosted providers bill the
 // key in .env.local; subscription CLIs use the plan they are logged in to. Nothing is called
 // without --yes. A failed call stops that run and nothing is saved for it: no rule fills in.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { advance, defaults, observe, simulate, start, version } from "../lib/engine/simulator.js";
-import { operate, split } from "../lib/server/operator.js";
+import { hosted, operate, split } from "../lib/server/operator.js";
 import { subscriptions } from "../lib/server/subscriptions.js";
 
 const args = process.argv.slice(2);
@@ -24,8 +24,21 @@ if (!id) {
 }
 const [provider, model] = split(id);
 const sub = subscriptions[provider];
-const effort = flag("effort");
-if (effort && sub) process.env[sub.effortEnv] = effort;
+const spec = sub ?? hosted[provider];
+const requested = flag("effort");
+let effort;
+if (requested) {
+  if (!spec?.effortEnv) {
+    console.error(provider + " does not take --effort.");
+    process.exit(1);
+  }
+  effort = requested.trim().toLowerCase();
+  if (!spec.efforts.includes(effort)) {
+    console.error('Unknown effort "' + requested + '". Use ' + spec.efforts.join(", ") + ".");
+    process.exit(1);
+  }
+  process.env[spec.effortEnv] = effort;
+}
 const seeds = flag("seeds", "42").split(",").map(Number);
 const name = flag("name", model.replace(/^claude-/, "").replace(/\./g, "-") + (effort ? "-" + effort : ""));
 const minutes = Number(flag("timeout", "10"));
@@ -50,13 +63,27 @@ for (const seed of seeds) {
     continue;
   }
   const cfg = { ...defaults, seed };
-  const run = start(net, hist, cfg, "ai");
-  run.created = new Date().toISOString();
-  for (let i = 0; i < cfg.years; i++) {
+  // A failed call saves nothing final. This sidecar lets a restarted process continue
+  // the same seed instead of paying for the years that already succeeded.
+  const partial = path.join("/tmp", `ttc-${name}-seed${seed}.json`);
+  let run;
+  let done = 0;
+  if (existsSync(partial)) {
+    run = JSON.parse(readFileSync(partial, "utf8"));
+    done = run.frames.length;
+    // Census is kept off the export. Put the same grid back before the next observation.
+    if (run.demand?.reference != null)
+      Object.defineProperty(run, "census", { value: { ...net.census, reference: run.demand.reference }, enumerable: false });
+    console.log(`Resuming seed ${seed} at simulated year ${done + 1} of ${cfg.years}.`);
+  } else {
+    run = start(net, hist, cfg, "ai");
+    run.created = new Date().toISOString();
+  }
+  for (let i = done; i < cfg.years; i++) {
     const observation = observe(run);
     const payload = await operate(id, observation, AbortSignal.timeout(minutes * 60_000));
     // Same identity checks as the app: the model, effort, engine and prompt must not change.
-    if (payload.model?.provider !== provider || payload.model?.name !== model || (payload.model?.effort ?? undefined) !== (sub ? effort : undefined))
+    if (payload.model?.provider !== provider || payload.model?.name !== model || (payload.model?.effort ?? undefined) !== effort)
       throw Error("Unexpected operator identity");
     if (
       payload.version !== version ||
@@ -82,6 +109,9 @@ for (const seed of seeds) {
     });
     const f = run.frames.at(-1);
     const refused = f.log.filter((x) => x.status === "Rejected").length;
+    const draft = partial + ".tmp";
+    writeFileSync(draft, JSON.stringify(run));
+    renameSync(draft, partial);
     console.log(
       `seed ${seed} · ${f.year} · ${(payload.ms / 1000).toFixed(0)} s · ${payload.usage?.input ?? "?"} in / ${payload.usage?.output ?? "?"} out · ` +
         `${f.log.length} requests, ${refused} refused · ${Math.round(f.metrics.adjusted).toLocaleString("en-CA")} adjusted trips`,
@@ -89,5 +119,6 @@ for (const seed of seeds) {
   }
   // The export pairs the run with the TTC baseline on the same settings, as the app does.
   writeFileSync(file, JSON.stringify({ current: run, other: simulate(net, hist, cfg, "fixed") }, null, 2));
+  unlinkSync(partial);
   console.log("Saved " + file);
 }
