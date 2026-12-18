@@ -9,7 +9,7 @@ import { advance, defaults, observe, ranges, start, version } from "@/lib/engine
 import type { History, Network } from "@/lib/ttc";
 import type { Run } from "./types";
 
-type Operator = {
+export type Operator = {
   id: string;
   provider: string;
   label: string;
@@ -29,6 +29,8 @@ export async function runModel(
   op: Operator,
   signal: AbortSignal,
   onYear: (year: number) => void,
+  // Called after each simulated year with the partial run, so the map can show it as it builds.
+  onFrame?: (run: Run) => void,
 ): Promise<Run> {
   const result: Run = start(net, hist, cfg, "ai");
   result.created = new Date().toISOString();
@@ -69,6 +71,7 @@ export async function runModel(
       ...(payload.summary ? { summary: payload.summary } : {}),
       ...(payload.ms != null ? { ms: payload.ms } : {}),
     });
+    onFrame?.(result);
   }
   return result;
 }
@@ -77,7 +80,7 @@ export type Failure = { name: string; error: string };
 // Benchmark seeds: the chosen seed, then the next ones (wrapping inside the allowed range).
 export const seedsFrom = (seed: number, n: number) =>
   Array.from({ length: n }, (_, k) => ((seed - 1 + k) % 999999) + 1);
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
+export const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 const fields: Record<string, string> = {
   years: "Years from 2027",
@@ -101,6 +104,7 @@ export function NewRun({
   onComplete,
   onSaved,
   onBenchmark,
+  onWatch,
 }: {
   net: Network;
   hist: History;
@@ -108,6 +112,8 @@ export function NewRun({
   onComplete: (result: Run | null, cfg: Run["config"], agent: string) => void;
   onSaved: (result: Run, cfg: Run["config"]) => void;
   onBenchmark: (cfg: Run["config"], failures: Failure[], seeds: number[]) => void;
+  // One AI operator: the replay runs it on the map so each year shows as it arrives.
+  onWatch: (cfg: typeof defaults, op: Operator) => void;
 }) {
   const [mode, setMode] = React.useState<"single" | "benchmark">("single");
   const [choice, setChoice] = React.useState("planner");
@@ -155,10 +161,10 @@ export function NewRun({
         " Models run one after another. Closing stops the benchmark and keeps finished runs.";
   const estimate = selected
     ? selected.hosted
-      ? `Up to ${years} calls to ${selected.label}, one per year, billed to the API key on this machine (about 6k input and up to 1.6k output tokens each). Closing stops the run.`
+      ? `Up to ${years} calls to ${selected.label}, one per year, billed to the API key on this machine (about 6k input and up to 1.6k output tokens each). Each year plays on the map as it arrives. Cancel stops the run.`
       : selected.subscription
-        ? `Up to ${years} calls, one per year, through the ${selected.cli} tool.` + planNote([selected.label]) + " Closing stops the run."
-        : `Up to ${years} local calls · one per year. No paid API. Closing stops the run.`
+        ? `Up to ${years} calls, one per year, through the ${selected.cli} tool.` + planNote([selected.label]) + " Each year plays on the map as it arrives. Cancel stops the run."
+        : `Up to ${years} local calls · one per year. No paid API. Each year plays on the map as it arrives. Cancel stops the run.`
     : "0 model calls · deterministic baseline";
 
   async function startRun(e: React.FormEvent) {
@@ -167,18 +173,7 @@ export function NewRun({
     const cfg = { ...defaults, ...Object.fromEntries(Object.keys(fields).map((k) => [k, Number(values[k])])) };
     if (mode === "benchmark") return picks.length >= 2 && startBenchmark(cfg);
     if (!selected) return onComplete(null, cfg, choice);
-    setBusy(true);
-    abort.current = new AbortController();
-    const signal = abort.current.signal;
-    try {
-      const result = await runModel(net, hist, cfg, selected, signal, (y) =>
-        setProgress(`Year ${y} of ${cfg.years} · waiting for ${selected.label} decision…`),
-      );
-      onComplete(result, cfg, "ai");
-    } catch (err) {
-      setProgress("Run stopped. " + message(err));
-      setBusy(false);
-    }
+    onWatch(cfg, selected);
   }
 
   // Each chosen model drives the same scenario in turn. Finished runs are saved one by one,

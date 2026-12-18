@@ -78,6 +78,32 @@ try {
   assert.deepEqual(exported.current.config, exported.other.config);
   await page.keyboard.press("Escape");
 
+  // Follow mode: a cursor steps through each year's recorded requests in submitted order.
+  await year(0);
+  await page.click("#follow");
+  assert.equal(await page.getAttribute("#follow", "aria-pressed"), "true");
+  await page.waitForSelector("#follow-cursor");
+  const first = await page.innerText("#follow-card");
+  assert.match(first, /2027 · 1\/\d+/);
+  assert.match(first, /Replaying recorded decisions · simulated\. Rule-based policy, not AI/);
+  await page.click("#next");
+  assert.notEqual(await page.innerText("#follow-card"), first);
+  await page.click("#prev");
+  assert.equal(await page.innerText("#follow-card"), first);
+  await page.click("#speed");
+  await page.click("#speed");
+  await page.click("#play");
+  await page.waitForFunction(() => document.querySelector("#runname").textContent.startsWith("2028"), null, { timeout: 20000 });
+  // A manual map drag pauses following.
+  await page.mouse.move(700, 400);
+  await page.mouse.down();
+  await page.mouse.move(740, 420);
+  await page.mouse.up();
+  assert.equal(await page.getAttribute("#play", "aria-label"), "Play");
+  await page.click("#speed");
+  await page.click("#follow");
+  assert.equal(await page.locator("#follow-card, #follow-cursor").count(), 0);
+
   // A new deterministic run, then station search and TTC data.
   await page.click("#newrun");
   await page.waitForFunction(() => !document.querySelector("#connection").textContent.startsWith("Looking"));
@@ -117,8 +143,10 @@ try {
   }));
   const plan = { id: "claude-code:sub-x", provider: "claude-code", label: "Claude subscription", name: "sub-x", cli: "claude", hosted: false, subscription: true };
   await bench.route("**/api/bench/models", (r) => r.fulfill({ json: { ollama: true, operators: [...fake, plan] } }));
+  let slow = 0;
   await bench.route("**/api/bench/operate", async (r) => {
     const op = fake.find((o) => o.id === r.request().postDataJSON().id);
+    if (slow) await new Promise((done) => setTimeout(done, slow));
     if (op.name === "fake-c") return r.fulfill({ status: 502, json: { error: "Stub model offline" } });
     const actions = op.name === "fake-b" ? [{ line: 1, type: "repair", amount: 30, reason: "Stub repair" }] : [];
     await r.fulfill({
@@ -181,6 +209,31 @@ try {
   await bench.click("text=Decision log");
   assert.match(await bench.innerText(".decision-sheet [data-summary]"), /Stub plan: repair Line 1 first/);
   await bench.keyboard.press("Escape");
+  // One AI operator streams onto the map year by year, then saves only once every year succeeds.
+  await bench.click("#newrun");
+  await bench.waitForFunction(() => !document.querySelector("#connection").textContent.startsWith("Looking"));
+  await bench.selectOption("#model", fake[1].id);
+  assert.match(await bench.innerText("#estimate"), /Each year plays on the map as it arrives/);
+  await bench.fill("#p-years", "2");
+  slow = 800;
+  await bench.click("#start");
+  await bench.waitForSelector("#livebar");
+  assert.match(await bench.innerText("#livebar"), /Live · Ollama · fake-b · year 1 of 2/);
+  assert.ok(await bench.isDisabled("#newrun"));
+  await bench.waitForSelector("#livebar", { state: "detached", timeout: 20000 });
+  assert.equal(await bench.locator(ticks).count(), 2);
+  assert.match(await bench.$eval("#run", (s) => s.selectedOptions[0].textContent), /fake-b/);
+  // A failed run stays on screen as an unsaved partial run until the viewer goes back.
+  const saved = await bench.locator("#run option").count();
+  await bench.click("#newrun");
+  await bench.waitForFunction(() => !document.querySelector("#connection").textContent.startsWith("Looking"));
+  await bench.selectOption("#model", fake[2].id);
+  await bench.click("#start");
+  await bench.waitForSelector('#livebar[data-state="stopped"]', { timeout: 20000 });
+  assert.match(await bench.innerText("#livebar"), /Stub model offline\. Partial run, not saved/);
+  await bench.click("#livestop");
+  assert.equal(await bench.locator("#livebar").count(), 0);
+  assert.equal(await bench.locator("#run option").count(), saved);
   await bench.close();
 
   // The model list never exposes hosted keys and is loopback-only.

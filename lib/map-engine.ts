@@ -6,6 +6,8 @@ export type Projector = {
   xy: (p: XY) => { x: number; y: number };
   fit: (bounds: [XY, XY], padding: { left: number; right: number; top: number; bottom: number }) => void;
   focus: (p: XY) => void;
+  // Moves the view by screen pixels at the current zoom (Follow mode's camera).
+  panBy: (dx: number, dy: number, animate: boolean) => void;
   zoom: (d: number) => void;
   size: () => void;
   level: () => number;
@@ -70,6 +72,7 @@ export async function createMap(
           { paddingTopLeft: [p.left, p.top], paddingBottomRight: [p.right, p.bottom], animate: false },
         ),
       focus: ([x, y]) => map.setView([y, x], 14, { animate: false }),
+      panBy: (dx, dy, animate) => map.panBy([dx, dy], { animate }),
       zoom: (d) => map.setZoom(map.getZoom() + d, { animate: false }),
       size: () => map.invalidateSize(),
       level: () => map.getZoom(),
@@ -116,6 +119,7 @@ export async function createMap(
       xy: (p) => gl.project(p),
       fit: (b, p) => gl.fitBounds(b, { padding: p, duration: 0, retainPadding: false }),
       focus: (center) => gl.jumpTo({ center, zoom: 13 }),
+      panBy: (dx, dy, animate) => gl.panBy([dx, dy], { duration: animate ? 600 : 0 }),
       zoom: (d) => gl.setZoom(gl.getZoom() + d),
       size: () => gl.resize(),
       level: () => gl.getZoom() + 1,
