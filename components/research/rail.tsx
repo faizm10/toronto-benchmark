@@ -54,7 +54,7 @@ export function Rail({ items }: { items: RailItem[] }) {
         <a href="/" className="rs-pill cream">
           Open simulator
         </a>
-        <a href="/methodology.html" className="rs-pill outline">
+        <a href="/research/methodology" className="rs-pill outline">
           Methodology
         </a>
       </div>
