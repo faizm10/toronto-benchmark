@@ -3,13 +3,16 @@ import Link from "next/link";
 import { loadResearch } from "@/lib/research/load.js";
 import { ideas } from "@/lib/research/stories.js";
 import { economy } from "@/lib/engine/simulator.js";
-import { BarPair, Figure, HeroMap, MiniMap, type Fig, type MapFig } from "@/components/research/visuals";
+import { BarPair, Figure, MiniMap, type Fig, type MapFig } from "@/components/research/visuals";
 import { CostScatter, type CostPoint } from "@/components/research/cost-scatter";
-import { Picker } from "@/components/research/picker";
+import { Stories, type StoryItem } from "@/components/research/stories";
+import { HeroScene, type HeroData } from "@/components/research/hero-scene";
+import { Illustration } from "@/components/research/illustrations";
+import type { Family } from "@/components/research/provider-logo";
 import { SignHeading } from "@/components/research/sign";
 import { Rail, Reveal, type RailItem } from "@/components/research/rail";
 import { EarlierBoard, Leaderboard, Plate, type LbRow, type Links } from "@/components/research/leaderboard";
-import { isoDay, signedPct } from "@/components/research/format";
+import { isoDay, mil, signedPct } from "@/components/research/format";
 import "./research.css";
 
 export const metadata: Metadata = {
@@ -31,6 +34,11 @@ type Panel = {
   key: string;
   name: string;
   ai: boolean;
+  model: string;
+  effort: string | null;
+  family: Family;
+  policy: string | null;
+  run: string | null;
   seed: number;
   stories: Story[];
   video?: string | null;
@@ -42,47 +50,122 @@ const whole = (x: number) => Math.round(x).toLocaleString("en-CA");
 const ideaList = Object.entries(ideas) as [keyof typeof ideas, string][];
 const ideaNumber = (k: keyof typeof ideas) => ideaList.findIndex(([x]) => x === k) + 1;
 
+// One dim line of interpretation per story type, restating the methodology's limits.
+const caveats: Record<string, string> = {
+  slow: "Track condition is simulated from seeded wear and the 2026 incident log, not TTC inspection records.",
+  fare: "Rider share responds to fare and trip time through stated assumptions; it is not a fare forecast.",
+  closures: "Trips lost to closures are simulated weekday trips; they do not measure passenger time lost.",
+  debt: "Loans, interest and repayment follow the simulator's financing rules, not TTC or City borrowing.",
+  expansion: "New lines are conceptual straight segments with synthetic catchments, not plans or verified alignments.",
+  stops: "New stops are valued by 2021 Census residents nearby. Residents are not riders, and jobs are not counted.",
+  crowding: "Crowding compares simulated demand with scheduled capacity; it is not a platform count.",
+  maintenance: "The backlog is simulated repair work in dollars, not the TTC's state-of-good-repair list.",
+  rejections: "Rejections come from the simulator's rule checks; a rejected request changes nothing.",
+};
+// Exactly how each story's numbers are found in the export (lib/research/stories.js).
+const counted: Record<string, string> = {
+  slow: "A slow zone is a track section with condition below 40 at year end. The peak is the year with the most of them; renewals count completed track requests over all thirty years. The map shows the sections below 40 in the peak year. The dashed line is the TTC baseline on the same seed.",
+  fare: "The largest completed fare change by size. Rider share and fare revenue compare the year before the change with two years after it (or the last year of the run). Revenue is the fare revenue booked for that year.",
+  closures: "Completed track renewals, split by method: weekend closures against overnight work. Trips lost is the simulator's weekday closure loss in the worst year.",
+  debt: "Borrowed is the sum of completed loan requests; peak is the highest year-end debt. Repayments add interest and principal paid from operating funds in every year. The capital fund is the unspent capital balance at year end.",
+  expansion: "The first project to open. Proposal, commitment, opening and first-service years and construction paid come from the export. Trips are the project's completed weekday trips; the chart shows them each year.",
+  stops: "Stop additions and closures the simulator accepted on the operator's own lines. The first change is described; trips are that line's completed weekday trips in the final year.",
+  crowding: "Each year, the highest ratio of simulated demand to capacity on any line or project. The peak year and the busiest place come from the export. The dashed line is the TTC baseline on the same seed.",
+  maintenance: "Year-end repair backlog on all lines. Repair spending sums the cost of repair requests over the run. The dashed line is the TTC baseline on the same seed.",
+  rejections: "Requests the simulator rejected. The most common rejection is quoted from the simulator's own decision text, not the operator's.",
+};
+const reason = /\s*Its public reason: (“[^”]*”)\s*/;
+
+// The simulator state a story points at: an export, or a policy on a seed, at a year.
+function simLink(p: Panel, year?: number, focus?: string | null) {
+  const q = new URLSearchParams();
+  if (p.run) q.set("run", p.run);
+  else if (p.policy) {
+    q.set("run", p.policy);
+    q.set("seed", String(p.seed));
+  } else return null;
+  if (year) q.set("year", String(year));
+  if (focus) q.set("focus", focus);
+  return "/?" + q.toString();
+}
+
+function StoryCard({ s, p, lines }: { s: Story; p: Panel; lines: [number, number][][] }) {
+  const n = ideaNumber(s.idea);
+  const m = s.body.match(reason);
+  const body = m ? s.body.replace(reason, " ").trim() : s.body;
+  const link = simLink(p, s.year, s.map?.focus);
+  const hasMap = !!s.map && s.map.paths.length > 0;
+  return (
+    <li className="rs-story" data-idea={s.idea} id={"story-" + p.key + "-" + s.key}>
+      <header className="rs-story-head">
+        <span className="rs-idea">
+          <i data-n={n}>{n}</i>
+          {ideas[s.idea]}
+        </span>
+        <h4>{s.title}</h4>
+        <p>{body}</p>
+      </header>
+      {(hasMap || s.figure) && (
+        <div className="rs-story-figs" data-cols={hasMap && s.figure ? 2 : 1}>
+          {hasMap && <MiniMap lines={lines} map={s.map!} />}
+          {s.figure && <Figure fig={s.figure} accent={`var(--rs-l${n})`} />}
+        </div>
+      )}
+      {m && (
+        <blockquote className="rs-quote">
+          <p>{m[1]}</p>
+          <footer>{p.ai ? `Public reason given by ${p.model}` : `Reason text in the ${p.model.toLowerCase()}'s scripted request`}</footer>
+        </blockquote>
+      )}
+      <p className="rs-caveat">{caveats[s.key] ?? "Simulated outcome, not a TTC forecast."}</p>
+      <div className="rs-story-foot">
+        <details className="rs-how">
+          <summary>How we counted</summary>
+          <p>{counted[s.key]}</p>
+        </details>
+        {link && (
+          <a className="rs-open-link" href={link}>
+            Open run, year {s.year} <span aria-hidden>↗</span>
+          </a>
+        )}
+      </div>
+    </li>
+  );
+}
+
 function PanelView({ p, lines, engine }: { p: Panel; lines: [number, number][][]; engine: string }) {
+  const sim = simLink(p);
   return (
     <article className="rs-panel">
-      <header>
-        <h3>{p.name}</h3>
-        <p>
-          {p.ai ? "AI operator" : "Non-AI policy"} · stories from its best run (seed {p.seed}) · engine {engine}
-          {p.report && (
-            <>
-              {" · "}
-              <a href={p.report}>Full run report</a>
-            </>
-          )}
-        </p>
-      </header>
+      <p className="rs-panel-note">
+        {p.ai ? "Stories from its run" : "Stories from its best run"} on seed {p.seed} · engine {engine}
+        {p.report && (
+          <>
+            {" · "}
+            <a href={p.report}>Full run report</a>
+          </>
+        )}
+      </p>
+      <ol className="rs-stories">
+        {p.stories.map((s) => (
+          <StoryCard key={s.key} s={s} p={p} lines={lines} />
+        ))}
+      </ol>
       {p.video && (
-        <figure className="rs-video">
+        <aside className="rs-replay-card">
           <video controls muted playsInline preload="none" poster={p.poster ?? undefined} src={p.video}>
             <a href={p.video}>Download the replay video</a>
           </video>
-          <figcaption>Recorded replay of this run in the simulator. Silent; captions come from the exported run.</figcaption>
-        </figure>
+          <div>
+            <h5>Watch the full replay</h5>
+            <p>Thirty simulated years in under half a minute, recorded from this run in the simulator. Silent; captions come from the exported run.</p>
+            <p className="rs-replay-links">
+              {p.report && <a href={p.report}>Full run report ↗</a>}
+              {sim && <a href={sim}>Open in simulator ↗</a>}
+            </p>
+          </div>
+        </aside>
       )}
-      <ol className="rs-stories">
-        {p.stories.map((s) => (
-          <li key={s.key} className="rs-story">
-            <div className="rs-story-text">
-              <span className="rs-idea">
-                <i>{ideaNumber(s.idea)}</i>
-                {ideas[s.idea]}
-              </span>
-              <h4>{s.title}</h4>
-              <p>{s.body}</p>
-            </div>
-            <div className="rs-story-figs">
-              {s.map && s.map.paths.length > 0 && <MiniMap lines={lines} map={s.map} />}
-              {s.figure && <Figure fig={s.figure} accent={`var(--rs-l${ideaNumber(s.idea)})`} />}
-            </div>
-          </li>
-        ))}
-      </ol>
     </article>
   );
 }
@@ -94,22 +177,6 @@ export default function Research() {
   const current = data.current;
   const earlier = data.earlier;
   const engineNo = data.version.match(/\d+$/)?.[0] ?? data.version;
-  const items = [
-    ...(current.panels as Panel[]).map((p) => ({
-      key: "v4-" + p.key,
-      label: p.name.split(" · ")[0],
-      note: p.ai ? "AI" : "non-AI",
-      group: "Engine " + engineNo + " · " + f.seeds.length + " seeds",
-      node: <PanelView p={p} lines={lines} engine={data.version} />,
-    })),
-    ...((earlier?.panels ?? []) as Panel[]).map((p) => ({
-      key: "v3-" + p.key,
-      label: p.name.split(" · ")[0],
-      note: p.name.split(" · ")[1],
-      group: "Engine 3 · one run each",
-      node: <PanelView p={p} lines={lines} engine={earlier!.version} />,
-    })),
-  ];
   const p = economy.penalty;
   const rows = current.rows as LbRow[];
   const base = current.baseline;
@@ -119,7 +186,38 @@ export default function Research() {
   const costPoints: CostPoint[] = rows
     .filter((r) => r.ai && r.adjusted != null)
     .map((r) => ({ key: r.key, model: r.model, effort: r.effort, family: r.family, score: r.adjusted!, tokens: r.tokens, reasoning: r.reasoning, ms: r.ms, rejected: r.rejected }));
-  const links: Links = Object.fromEntries((current.panels as Panel[]).map((x) => [x.key, { report: x.report ?? null }]));
+  const meta = (p: Panel) => {
+    const i = rows.findIndex((r) => r.key === p.key);
+    return i >= 0 ? `#${i + 1} of ${rows.length} · ${mil(rows[i].adjusted ?? 0)} trips/day` : "";
+  };
+  const items: StoryItem[] = [
+    ...(current.panels as Panel[]).map((p) => ({
+      key: "v4-" + p.key,
+      label: p.model.replace(/^Claude /, "") + (p.effort ? " · " + p.effort : ""),
+      group: "Engine " + engineNo,
+      model: p.model,
+      effort: p.effort,
+      family: p.family,
+      meta: meta(p),
+      sim: simLink(p),
+      node: <PanelView p={p} lines={lines} engine={data.version} />,
+    })),
+    ...((earlier?.panels ?? []) as Panel[]).map((p) => {
+      const r = (earlier!.rows as LbRow[]).find((x) => x.key === p.key);
+      return {
+        key: "v3-" + p.key,
+        label: p.model.replace(/^Claude /, "") + (p.effort ? " · " + p.effort : ""),
+        group: "Earlier engine 3",
+        model: p.model,
+        effort: p.effort,
+        family: p.family,
+        meta: `Engine 3 · ${(r?.overall ?? 0).toFixed(1)} / 100 · one run`,
+        sim: simLink(p),
+        node: <PanelView p={p} lines={lines} engine={earlier!.version} />,
+      };
+    }),
+  ];
+  const links: Links = Object.fromEntries((current.panels as Panel[]).map((x) => [x.key, { report: x.report ?? null, sim: simLink(x) }]));
   const rail: RailItem[] = [
     { id: "why", label: "Why a subway" },
     {
@@ -149,13 +247,14 @@ export default function Research() {
         </Link>
       </header>
 
-      <section className="rs-hero">
+      <section className="rs-hero" aria-labelledby="rs-title">
+        <HeroScene data={data.hero as HeroData} flat={{ lines, stations: data.stations as [number, number][][] }} />
         <div className="rs-hero-text">
           <p className="rs-eyebrow">Research · Toronto Subway Benchmark</p>
-          <h1>Thirty years at the controls</h1>
+          <h1 id="rs-title">Thirty years at the controls</h1>
           <p className="rs-dek">
-            We give an operator Toronto&apos;s two main subway lines, a budget and thirty years. Every year it sets
-            fares, fixes track, buys trains and decides whether to build. Then it lives with what it decided.
+            We give an operator Toronto&apos;s subway, a budget and thirty years. Every year it sets fares, fixes
+            track, buys trains and decides whether to build. Then it lives with what it decided.
           </p>
           <div className="rs-cta">
             <a href="#results" className="rs-button">
@@ -166,10 +265,10 @@ export default function Research() {
             </Link>
           </div>
         </div>
-        <figure className="rs-hero-fig">
-          <HeroMap lines={lines} stations={data.stations as [number, number][][]} />
-          <figcaption>Lines 1, 2 and 4 from TTC GTFS shapes. Moving dots are decorative, not simulated trains.</figcaption>
-        </figure>
+        <p className="rs-hero-note">
+          Lines 1, 2 and 4 from TTC GTFS shapes. In the 3D view, chips name real decisions from exported runs; their
+          movement is decorative, not simulated trains.
+        </p>
       </section>
 
       <nav className="rs-toc" aria-label="On this page">
@@ -208,16 +307,28 @@ export default function Research() {
           <SignHeading>Five things that make it hard</SignHeading>
           <ol className="rs-ideas">
             {[
-              "Track repairs, extra service, new trains and new lines all draw on the same operating and capital money. A dollar spent on one line is not spent on the other.",
-              "Fare revenue arrives a year after the fare is set. Loans are repaid before the line they paid for opens. Riders change habits over several years, not overnight.",
-              "Track wears every year whether or not anyone touches it. Below a threshold a section becomes a slow zone, trips get longer and riders drift away.",
-              "Each section wears at its own hidden rate. The operator only sees conditions year by year and has to work out which sections will fail next.",
-              "Weekend closures are cheaper than overnight work but turn riders away. A higher fare raises money and loses riders. Most fixes have a cost for someone.",
+              "Repairs, service, trains and new lines all draw on the same operating and capital money.",
+              "Fare revenue lags a year, loans fall due before lines open, and riders change habits slowly.",
+              "Track wears every year. Below a threshold it becomes a slow zone and riders drift away.",
+              "Each section wears at a hidden rate the operator must infer from yearly conditions.",
+              "Weekend closures are cheaper but turn riders away; a higher fare raises money and loses riders.",
             ].map((text, i) => (
-              <li key={i} id={"idea-" + (i + 1)} data-n={i + 1}>
-                <i>{i + 1}</i>
-                <h3>{ideaList[i][1]}</h3>
-                <p>{text}</p>
+              <li key={i} id={"idea-" + (i + 1)}>
+                <Illustration n={i + 1} />
+                <div className="rs-idea-text">
+                  <h3>
+                    <span className="rs-badge" data-n={i + 1}>
+                      {i + 1}
+                    </span>
+                    {ideaList[i][1]}
+                  </h3>
+                  <p>{text}</p>
+                </div>
+                <a className="rs-idea-go" href={"#story-" + ideaList[i][0]} aria-label={"Read a story: " + ideaList[i][1]}>
+                  <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden>
+                    <path d="M3 8h9.5M8.5 4l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                </a>
               </li>
             ))}
           </ol>
@@ -354,9 +465,9 @@ export default function Research() {
           <SignHeading>What the operators did</SignHeading>
           <p className="rs-note">
             Each story is assembled from one exported run: its numbers, its events and, for AI models, the public reasons
-            the model gave. Numbers in the circles refer to the five ideas above.
+            the model gave. Numbers in the circles refer to the five ideas above. Choose an operator to see its stories.
           </p>
-          <Picker items={items} />
+          <Stories items={items} />
         </section>
 
         <section id="cost" className="rs-wide rs-reveal">
