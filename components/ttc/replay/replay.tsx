@@ -214,7 +214,7 @@ export function Replay({
   // Story mode: the run's /research stories as steps. Shown only while that run is selected.
   const [tour, setTour] = React.useState<{ run: Run; steps: StoryStep[]; at: number } | null>(null);
 
-  // Deep links from /research: ?run=<export name> or ?run=planner|adaptive|fixed&seed=<n>, then
+  // Deep links from the research page: ?run=<export name> or ?run=planner|adaptive|fixed&seed=<n>, then
   // optional &year=<yyyy> and &focus=<project id or station key>, or &story=<story key> for story
   // mode. Exports load read-only from /replays and are never saved to this browser's run list.
   React.useEffect(() => {
@@ -475,26 +475,23 @@ export function Replay({
           <Info />
         </Button>
       </div>
+      {/* Three quiet reading buttons in one group, then the single primary action. Text on
+          wide screens, icons on phones (ttc.css). */}
       <div id="benchActions" className="bench-actions">
-        <Button variant="secondary" size="sm" className="glass" id="about" aria-label="Scores and methodology" onClick={() => setModal({ kind: "report" })}>
-          <BarChart3 />
-          <span className="hidden sm:inline">Scores</span>
-        </Button>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="glass"
-          id="benchmark"
-          aria-label="Benchmark summary"
-          onClick={() => setModal({ kind: "summary", scenario: current })}
-        >
-          <Trophy />
-          <span className="hidden sm:inline">Benchmark</span>
-        </Button>
-        <Button variant="secondary" size="sm" className="glass" id="network" onClick={() => onOpenData()}>
-          <Database />
-          <span className="hidden sm:inline">TTC data</span>
-        </Button>
+        <div className="glass bench-group" role="group" aria-label="Results">
+          <Button variant="ghost" size="sm" id="about" aria-label="Scores and methodology" onClick={() => setModal({ kind: "report" })}>
+            <BarChart3 className="bench-icon" />
+            <span>Scores</span>
+          </Button>
+          <Button variant="ghost" size="sm" id="benchmark" aria-label="Benchmark summary" onClick={() => setModal({ kind: "summary", scenario: current })}>
+            <Trophy className="bench-icon" />
+            <span>Benchmark</span>
+          </Button>
+          <Button variant="ghost" size="sm" id="network" aria-label="TTC data" onClick={() => onOpenData()}>
+            <Database className="bench-icon" />
+            <span>TTC data</span>
+          </Button>
+        </div>
         <Button size="sm" id="newrun" aria-label="New run" onClick={() => setModal({ kind: "setup" })}>
           <Plus />
           <span>New run</span>
