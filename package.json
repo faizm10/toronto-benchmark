@@ -30,6 +30,7 @@
     "@ai-sdk/anthropic": "^4.0.120",
     "@ai-sdk/google": "^4.0.139",
     "@ai-sdk/openai": "^4.0.134",
+    "@ai-sdk/xai": "^5.0.66",
     "@fontsource-variable/geist": "^5.3.1",
     "ai": "^7.1.5",
     "class-variance-authority": "^0.7.1",
@@ -48,6 +49,7 @@
     "shadcn": "^4.24.1",
     "sonner": "^2.0.8",
     "tw-animate-css": "^1.5.0",
+    "undici": "^7.30.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
