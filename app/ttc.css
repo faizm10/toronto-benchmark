@@ -1497,3 +1497,135 @@ fieldset.field {
   table-layout: fixed;
   width: 100%;
 }
+
+/* ---------- story mode (deep links from /research) ---------- */
+.bench-logo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding-left: 4px;
+}
+.story-card {
+  position: absolute;
+  z-index: 9;
+  right: 64px;
+  bottom: 280px;
+  width: min(360px, calc(100% - 28px));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px 10px;
+  /* Opaque: the card often overlaps the capital plan panel. */
+  background: color-mix(in oklab, var(--popover) 97%, transparent);
+}
+.story-card__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.story-card__back {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -4px;
+  border-radius: 8px;
+  color: inherit;
+}
+.story-card__back:hover {
+  background: var(--muted);
+}
+.story-card__back svg {
+  width: 16px;
+  height: 16px;
+}
+.story-card__mode {
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.story-card__step {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+.story-card__idea {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+.story-card__idea i {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  color: #151413;
+}
+.story-card__idea i[data-n="1"] {
+  background: #ffc524;
+}
+.story-card__idea i[data-n="2"] {
+  background: #00a05a;
+}
+.story-card__idea i[data-n="3"] {
+  background: #2f8fd8;
+}
+.story-card__idea i[data-n="4"] {
+  background: #b0368f;
+  color: #fff;
+}
+.story-card__idea i[data-n="5"] {
+  background: #ff8000;
+}
+.story-card h2 {
+  margin: 2px 0 0;
+  font-size: 16.5px;
+  line-height: 1.25;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.story-card__body {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+.story-card__foot {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+.story-card__foot > :last-child {
+  margin-left: auto;
+}
+.story-card__note {
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+@media (max-width: 800px) {
+  /* The phone canvas is wider than the screen, so pin the card to the viewport instead. */
+  .story-card {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+  .story-card__body {
+    -webkit-line-clamp: 3;
+  }
+}
