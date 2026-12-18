@@ -50,15 +50,26 @@
   font-weight: 650;
   letter-spacing: -0.02em;
 }
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
-  color: #111;
-  background: linear-gradient(135deg, var(--line-1), #ffdd66);
-  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.15);
+/* Three overlapping line bullets (Lines 1, 2 and 4) as the mark. */
+.brand-lines {
+  display: inline-flex;
+  flex: none;
+}
+.brand-lines i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--line-1);
+  box-shadow: 0 0 0 2px var(--background);
+}
+.brand-lines i + i {
+  margin-left: -3px;
+}
+.brand-lines i:nth-child(2) {
+  background: var(--line-2);
+}
+.brand-lines i:nth-child(3) {
+  background: var(--line-4);
 }
 .brand-name {
   display: flex;
@@ -72,10 +83,41 @@
   color: var(--muted-foreground);
   letter-spacing: 0;
 }
+/* Segmented view switch: one track, the current view raised. */
 .app-nav {
   display: flex;
   gap: 2px;
-  margin-left: 12px;
+  margin-left: 14px;
+  padding: 3px;
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--foreground) 7%, transparent);
+}
+.app-nav > button {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  color: var(--muted-foreground);
+}
+.app-nav > button:hover {
+  color: var(--foreground);
+  background: transparent;
+}
+.app-nav > button[aria-pressed="true"] {
+  color: var(--foreground);
+  background: var(--background);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.18),
+    0 0 0 1px var(--glass-edge);
+}
+/* Sources and Research: quiet text links on wide screens, icons on phones. */
+.header-link {
+  color: var(--muted-foreground);
+}
+.header-link:hover {
+  color: var(--foreground);
+}
+.header-link-icon {
+  display: none;
 }
 .header-tools {
   display: flex;
@@ -669,7 +711,41 @@ small.cite {
   top: 14px;
   right: 14px;
   display: flex;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
+}
+/* Scores, Benchmark and TTC data share one glass pill, text only, split by hairlines. */
+.bench-group {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 3px;
+  border-radius: 999px;
+}
+.bench-group > button {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+}
+.bench-group > button + button {
+  position: relative;
+}
+.bench-group > button + button::before {
+  content: "";
+  position: absolute;
+  left: -1px;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: var(--glass-edge);
+}
+.bench-group .bench-icon {
+  display: none;
+}
+.bench-actions > #newrun {
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
 }
 .choices {
   top: 66px;
@@ -1324,6 +1400,57 @@ fieldset.field {
   .brand-name small {
     display: none;
   }
+  /* Sources, Research and the three reading buttons go icon-only. */
+  .header-link {
+    width: 32px;
+    padding: 0;
+  }
+  .header-link span {
+    display: none;
+  }
+  .header-link-icon {
+    display: block;
+  }
+  .bench-group > button {
+    width: 30px;
+    padding: 0;
+  }
+  .bench-group .bench-icon {
+    display: block;
+  }
+  .bench-group > button span {
+    display: none;
+  }
+}
+@media (max-width: 960px) {
+  /* Below 960px the search is a magnifier button; tapping it opens the field across the header. */
+  .station-search {
+    flex: none;
+    width: 36px;
+  }
+  .station-search:not(:focus-within) [data-slot="input-group"] {
+    position: relative;
+  }
+  .station-search:not(:focus-within) [data-slot="command-input"] {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .station-search:not(:focus-within) [data-slot="input-group-addon"] {
+    pointer-events: none;
+  }
+  .station-search:focus-within {
+    position: absolute;
+    z-index: 30;
+    top: 8px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    border-radius: 10px;
+    background: var(--background);
+  }
 }
 @media (max-width: 800px) {
   .app-header {
@@ -1336,7 +1463,9 @@ fieldset.field {
     order: 3;
     width: 100%;
     margin: 0;
-    overflow-x: auto;
+  }
+  .app-nav > button {
+    flex: 1;
   }
   .brand-name {
     font-size: 14px;
@@ -1345,11 +1474,6 @@ fieldset.field {
     flex: 1;
     justify-content: flex-end;
     min-width: 0;
-  }
-  .station-search {
-    width: auto;
-    flex: 1;
-    max-width: 210px;
   }
   .app-shell.data {
     height: auto;
@@ -1371,19 +1495,22 @@ fieldset.field {
     right: 10px;
     top: 10px;
     width: auto;
-    /* Four 34px icon buttons and their gaps. */
-    margin-right: 160px;
+    /* The icon group (3 × 30px + padding) and the 34px New run button, with gaps. */
+    margin-right: 148px;
   }
   .bench-actions {
     top: 10px;
     right: 10px;
   }
-  .bench-actions > button {
+  .bench-actions {
+    gap: 6px;
+  }
+  .bench-actions > #newrun span {
+    display: none;
+  }
+  .bench-actions > #newrun {
     width: 34px;
     padding: 0;
-  }
-  .bench-actions > button span {
-    display: none;
   }
   .choices {
     top: 60px;
