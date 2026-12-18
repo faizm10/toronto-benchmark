@@ -82,6 +82,23 @@ export type Frame = {
   debt?: number;
   penalties?: Record<string, number>;
 };
+// One checked-in AI run in replays/ (lib/research/catalog.js), for the model gallery.
+export type CatalogEntry = {
+  file: string;
+  model: string;
+  effort: string | null;
+  runner: string;
+  family: string;
+  version: string;
+  current: boolean;
+  seed: number;
+  years: number;
+  created: string | null;
+  score: number;
+  adjusted: boolean;
+  built: number;
+  rejected: number;
+};
 export type ModelIdentity = { provider?: string; name: string; id?: string; digest?: string | null; cli?: string; effort?: string };
 export type Run = {
   version: string;
