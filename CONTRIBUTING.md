@@ -41,11 +41,11 @@ These come from the [coding guide](AGENTS.md). Please keep them:
 
 ## Adding a model run report
 
-Example runs live in [public/reports](public/reports), with their exports in [replays](replays). The [research write-up](app/research/page.tsx) at `/research` is built only from these files and from non-AI baselines it recomputes.
+Example runs live in [public/reports](public/reports), with their exports in [replays](replays). The [research write-up](app/page.tsx), the home page at `/`, is built only from these files and from non-AI baselines it recomputes.
 
 1. From **New run**, run the model on the default scenario (engine `toronto-network-6`, seed 42, 30 years) with **Runs per model** set to 3. That is 90 model calls per model, on seeds 42, 43 and 44. Ask whoever pays for the API key or plan before you start.
    Or run it without the browser: `node scripts/run.mjs claude-code:claude-opus-5-5 --effort high --seeds 42,43,44 --name opus-5-5-high`. [run.mjs](scripts/run.mjs) uses the same observation, prompt, identity checks and export format as **New run**, prints the call count and billing note, and calls nothing until you add `--yes`. It writes `replays/<name>-seed<seed>.json` and skips seeds already saved.
-2. Export each run with **Scores & export** and save it as `replays/<model>-<effort>-seed<seed>.json`. Keep exports from earlier engines: they still replay and appear on `/research` under the earlier engine.
+2. Export each run with **Scores & export** and save it as `replays/<model>-<effort>-seed<seed>.json`. Keep exports from earlier engines: they still replay and appear on the research page under the earlier engine.
 3. Record a short video with `npm run dev` running in another terminal:
 
    ```sh
@@ -54,7 +54,7 @@ Example runs live in [public/reports](public/reports), with their exports in [re
 
    This plays the run in the app with local Chrome, adds captions taken only from the export, and writes `public/reports/<model>-<effort>-demo.mp4` (silent, under about 40 seconds) and `-poster.jpg`. It needs `ffmpeg` on your `PATH` and never calls a model. `node scripts/record.mjs --policy planner` records a non-AI policy on the default scenario instead. Options: `--speed 1|2|4`, `--name`, `--out`, and `URL` for a server outside http://127.0.0.1:3000.
 4. Run `npm run reports`. [report.mjs](scripts/report.mjs) rewrites [public/reports/index.html](public/reports/index.html) and writes one plain-language page per export (`<model>-<effort>.html`, or `-seed<seed>.html` when a model has several exports): place, scorecard, projects, stories, refusals, tokens and caveats, each taken from the export or from the non-AI rules rerun on the same engine and seed. Don't edit those pages by hand; change [reports.js](lib/research/reports.js) instead. `npm test` fails when they are out of date.
-5. Check `/research`: the new runs join the leaderboard, their stories come from the best-scoring run, and the video appears with them.
+5. Check the research page at `/`: the new runs join the leaderboard, their stories come from the best-scoring run, and the video appears with them.
 
 State plainly that a few runs on a few seeds aren't a general ranking.
 
