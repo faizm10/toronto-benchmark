@@ -81,14 +81,14 @@ export default function Methodology() {
         Skip to content
       </a>
       <header className="mt-top">
-        <Link href="/research" className="mt-back">
+        <Link href="/" className="mt-back">
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden>
             <path d="M12.5 8H3.5M7.5 4 3.5 8l4 4" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
           </svg>
           Research
         </Link>
         <span className="mt-brand">Toronto Subway Benchmark</span>
-        <Link href="/" className="mt-open">
+        <Link href="/simulation" className="mt-open">
           Open simulator
         </Link>
       </header>
@@ -753,7 +753,7 @@ export default function Methodology() {
               comparable with NYC.
             </p>
             <p>
-              <Link href="/research">Research write-up</Link> · <Link href="/">Simulator</Link> ·{" "}
+              <Link href="/">Research write-up</Link> · <Link href="/simulation">Simulator</Link> ·{" "}
               <a href="/methodology.html">Plain HTML version</a> · simulated outcomes, not TTC forecasts
             </p>
           </footer>
