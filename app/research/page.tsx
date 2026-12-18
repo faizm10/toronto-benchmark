@@ -3,7 +3,8 @@ import Link from "next/link";
 import { loadResearch } from "@/lib/research/load.js";
 import { ideas } from "@/lib/research/stories.js";
 import { economy } from "@/lib/engine/simulator.js";
-import { HeroMap, MiniMap, Spark, TokenChart, type Series } from "@/components/research/visuals";
+import { BarPair, Figure, HeroMap, MiniMap, type Fig, type MapFig } from "@/components/research/visuals";
+import { CostScatter, type CostPoint } from "@/components/research/cost-scatter";
 import { Picker } from "@/components/research/picker";
 import { SignHeading } from "@/components/research/sign";
 import { Rail, Reveal, type RailItem } from "@/components/research/rail";
@@ -23,8 +24,8 @@ type Story = {
   year: number;
   title: string;
   body: string;
-  chart?: Series;
-  map?: { paths: [number, number][][]; warn?: boolean };
+  figure?: Fig | null;
+  map?: MapFig;
 };
 type Panel = {
   key: string;
@@ -38,11 +39,10 @@ type Panel = {
 };
 
 const whole = (x: number) => Math.round(x).toLocaleString("en-CA");
-const short = (x: number) => (x >= 1e6 ? (x / 1e6).toFixed(2) + "M" : x >= 1e3 ? Math.round(x / 1e3) + "k" : String(Math.round(x)));
 const ideaList = Object.entries(ideas) as [keyof typeof ideas, string][];
 const ideaNumber = (k: keyof typeof ideas) => ideaList.findIndex(([x]) => x === k) + 1;
 
-function PanelView({ p, lines, aspect, engine }: { p: Panel; lines: [number, number][][]; aspect: number; engine: string }) {
+function PanelView({ p, lines, engine }: { p: Panel; lines: [number, number][][]; engine: string }) {
   return (
     <article className="rs-panel">
       <header>
@@ -77,8 +77,8 @@ function PanelView({ p, lines, aspect, engine }: { p: Panel; lines: [number, num
               <p>{s.body}</p>
             </div>
             <div className="rs-story-figs">
-              {s.chart && s.chart.values.some((v) => v) && <Spark s={s.chart} mark={s.year} />}
-              {s.map && s.map.paths.length > 0 && <MiniMap lines={lines} aspect={aspect} paths={s.map.paths} warn={s.map.warn} />}
+              {s.map && s.map.paths.length > 0 && <MiniMap lines={lines} map={s.map} />}
+              {s.figure && <Figure fig={s.figure} accent={`var(--rs-l${ideaNumber(s.idea)})`} />}
             </div>
           </li>
         ))}
@@ -100,26 +100,25 @@ export default function Research() {
       label: p.name.split(" · ")[0],
       note: p.ai ? "AI" : "non-AI",
       group: "Engine " + engineNo + " · " + f.seeds.length + " seeds",
-      node: <PanelView p={p} lines={lines} aspect={data.aspect} engine={data.version} />,
+      node: <PanelView p={p} lines={lines} engine={data.version} />,
     })),
     ...((earlier?.panels ?? []) as Panel[]).map((p) => ({
       key: "v3-" + p.key,
       label: p.name.split(" · ")[0],
       note: p.name.split(" · ")[1],
       group: "Engine 3 · one run each",
-      node: <PanelView p={p} lines={lines} aspect={data.aspect} engine={earlier!.version} />,
+      node: <PanelView p={p} lines={lines} engine={earlier!.version} />,
     })),
   ];
-  const points = (rows: LbRow[], adjusted: boolean) =>
-    rows
-      .filter((r) => r.ai && r.tokens)
-      .map((r) => ({ name: r.name, tokens: r.tokens!, score: (adjusted ? r.adjusted : r.overall) ?? 0 }));
   const p = economy.penalty;
   const rows = current.rows as LbRow[];
   const base = current.baseline;
   const bestRow = rows[0];
   const beat = rows.filter((r) => r.policy !== "fixed" && r.baseline != null && (r.adjusted ?? 0) > r.baseline).length;
   const aiSeeds = [...new Set(rows.filter((r) => r.ai).flatMap((r) => r.seeds))].sort();
+  const costPoints: CostPoint[] = rows
+    .filter((r) => r.ai && r.adjusted != null)
+    .map((r) => ({ key: r.key, model: r.model, effort: r.effort, family: r.family, score: r.adjusted!, tokens: r.tokens, reasoning: r.reasoning, ms: r.ms, rejected: r.rejected }));
   const links: Links = Object.fromEntries((current.panels as Panel[]).map((x) => [x.key, { report: x.report ?? null }]));
   const rail: RailItem[] = [
     { id: "why", label: "Why a subway" },
@@ -131,7 +130,7 @@ export default function Research() {
     { id: "experiment", label: "The experiment" },
     { id: "results", label: "Results" },
     { id: "stories", label: "What the operators did" },
-    { id: "cost", label: "Tokens per run" },
+    { id: "cost", label: "Cost per run" },
     { id: "method", label: "Method & credits" },
   ];
   return (
@@ -168,7 +167,7 @@ export default function Research() {
           </div>
         </div>
         <figure className="rs-hero-fig">
-          <HeroMap lines={lines} stations={data.stations as [number, number][][]} aspect={data.aspect} />
+          <HeroMap lines={lines} stations={data.stations as [number, number][][]} />
           <figcaption>Lines 1, 2 and 4 from TTC GTFS shapes. Moving dots are decorative, not simulated trains.</figcaption>
         </figure>
       </section>
@@ -291,6 +290,7 @@ export default function Research() {
             </p>
           )}
           {bestRow && base && (
+            <div className="rs-headline">
             <p className="rs-lede">
               {beat} of {rows.length - 1} operators beat the TTC baseline on the same seeds. The best,{" "}
               <strong>{bestRow.model}</strong>
@@ -298,6 +298,18 @@ export default function Research() {
               <strong>{whole(bestRow.adjusted ?? 0)}</strong> adjusted trips a day,{" "}
               <strong className="rs-up">{signedPct((bestRow.adjusted ?? 0) / (bestRow.baseline ?? 1) - 1)}</strong> on the baseline.
             </p>
+            <BarPair
+              fig={{
+                kind: "bars",
+                title: `Adjusted trips per weekday, ${bestRow.seeds.length === 1 ? "seed " + bestRow.seeds[0] : "same seeds"}`,
+                unit: "trips",
+                items: [
+                  { label: bestRow.model + (bestRow.effort ? " · " + bestRow.effort + " effort" : ""), note: "best operator", value: bestRow.adjusted ?? 0, tone: "good", display: whole(bestRow.adjusted ?? 0) },
+                  { label: "TTC baseline", note: "2026 timetable, fixed repair allowance", value: bestRow.baseline ?? 0, tone: "neutral", display: whole(bestRow.baseline ?? 0) },
+                ],
+              }}
+            />
+            </div>
           )}
           <Plate
             rows={rows}
@@ -347,19 +359,18 @@ export default function Research() {
           <Picker items={items} />
         </section>
 
-        <section id="cost" className="rs-prose rs-reveal">
-          <SignHeading>How many tokens did a run take?</SignHeading>
-          <p>
-            Each AI run makes {30} calls, one per simulated year. Subscription tools report tokens but not prices, so we
-            plot tokens instead of dollars.
+        <section id="cost" className="rs-wide rs-reveal">
+          <SignHeading>How much did a run cost?</SignHeading>
+          <p className="rs-measure">
+            Each AI run makes 30 calls, one per simulated year. Subscription tools report tokens but not prices, so we
+            plot tokens, reasoning tokens, wall-clock time and rejected actions instead of dollars. Higher is better;
+            further left is cheaper.
           </p>
-          {points(rows, current.adjusted).length > 0 ? (
-            <TokenChart points={points(rows, current.adjusted)} adjusted={current.adjusted} />
-          ) : earlier ? (
-            <>
-              <TokenChart points={points(earlier.rows as LbRow[], false)} adjusted={false} />
-              <p className="rs-source">Engine {earlier.version} runs. Engine {engineNo} AI runs will replace this chart.</p>
-            </>
+          {costPoints.length > 0 ? (
+            <CostScatter
+              points={costPoints}
+              baseline={base?.bySeed[42] != null ? { value: base.bySeed[42], label: "TTC baseline · seed 42" } : null}
+            />
           ) : (
             <p>No AI runs with reported tokens yet.</p>
           )}
