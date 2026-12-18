@@ -31,7 +31,7 @@ AI runs are optional and only start when you press **Start**. The dialog shows h
 | Option | Setup | Who pays |
 | --- | --- | --- |
 | Local | Run [Ollama](https://ollama.com) with a model that can return JSON | Free |
-| Hosted | Copy [.env.example](.env.example) to `.env.local` and add an Anthropic, OpenAI or Google API key | Your API account |
+| Hosted | Copy [.env.example](.env.example) to `.env.local` and add an Anthropic, OpenAI, Google or xAI API key | Your API account |
 | Your plan | Install and log in to the `claude` or `codex` CLI | Your Claude or ChatGPT plan's usage limits |
 
 You can change the model lists and reasoning effort with environment variables. See [.env.example](.env.example). Keep the server on `127.0.0.1`: anyone who can reach it can spend your credit. Details are in the [user guide](docs/guide.md#ai-operators).
