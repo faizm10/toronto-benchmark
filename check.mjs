@@ -22,7 +22,7 @@ try {
   const year = (i) => page.locator(ticks).nth(i).click();
 
   // Replay: capital planner vs TTC baseline, seed 42, engine toronto-network-6.
-  await page.goto(base);
+  await page.goto(new URL("/simulation", base).href);
   await page.waitForSelector(ticks, { timeout: 30000 });
   await page.waitForTimeout(2600);
   await page.screenshot({ path: shots + "/desk.png" });
@@ -134,7 +134,7 @@ try {
       },
     });
   });
-  await bench.goto(base);
+  await bench.goto(new URL("/simulation", base).href);
   await bench.waitForSelector(ticks, { timeout: 30000 });
   await bench.click("#benchmark");
   assert.match(await bench.innerText("#benchmark-empty"), /No AI runs/);
@@ -198,7 +198,7 @@ try {
   const rs = await browser.newPage({ viewport: { width: 1390, height: 910 } });
   rs.setDefaultTimeout(15000);
   rs.on("pageerror", (e) => errors.push(e));
-  await rs.goto(new URL("/research", base).href);
+  await rs.goto(new URL("/", base).href);
   assert.ok((await rs.locator("#board-current tbody tr").count()) >= 3);
   if (!(await rs.locator("#board-current tbody tr[data-ai='1']").count()))
     assert.match(await rs.innerText("#no-ai"), /No AI model has run engine 6 yet/);
@@ -215,7 +215,7 @@ try {
   await rs.close();
 
   // Historical review challenge.
-  await page.goto(new URL("/?history=1", base).href);
+  await page.goto(new URL("/simulation?history=1", base).href);
   await page.waitForSelector(ticks);
   await page.click("#about");
   assert.match(await page.innerText("#instructions"), /76.8%/);
