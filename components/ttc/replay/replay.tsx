@@ -10,7 +10,8 @@ import { NativeSelect, NativeSelectOptGroup, NativeSelectOption } from "@/compon
 import { Badge } from "@/components/ui/badge";
 import { LineChart } from "@/components/fabricui/chart";
 import { Scrubber, type ScrubberItem } from "@/components/fabricui/scrubber";
-import { version } from "@/lib/engine/simulator.js";
+import { defaults, policies, version, versions } from "@/lib/engine/simulator.js";
+import { toast } from "sonner";
 import { summarize } from "@/lib/engine/summary.js";
 import { money, percent, stationName, stationXY, whole, type History, type Network } from "@/lib/ttc";
 import type { XY } from "@/lib/map-engine";
@@ -203,6 +204,50 @@ export function Replay({
     if (xy) focus(xy);
   };
   React.useImperativeHandle(ref, () => ({ station, points: () => projectPoints(f) }));
+
+  // Deep links from /research: ?run=<export name> or ?run=planner|adaptive|fixed&seed=<n>, then
+  // optional &year=<yyyy> and &focus=<project id or station key>. Exports load read-only from
+  // /replays and are never saved to this browser's run list.
+  React.useEffect(() => {
+    const q = new URLSearchParams(location.search);
+    const key = q.get("run") ?? q.get("operator");
+    if (!key || !/^[a-z0-9-]+$/.test(key)) return;
+    let live = true;
+    (async () => {
+      let r: Run | undefined;
+      if (key in policies) {
+        const cfg = { ...defaults, seed: Number(q.get("seed") ?? defaults.seed) };
+        pair(cfg, version);
+        r = runs.find((x) => x.agent === key && x.version === version && JSON.stringify(x.config) === JSON.stringify(cfg));
+      } else {
+        const res = await fetch(`/replays/${key}.json`);
+        if (!res.ok) throw new Error(String(res.status));
+        const run = (await res.json()).current as Run;
+        if (!versions.includes(run.version)) throw new Error(run.version);
+        r = runs.find((x) => x.agent === "ai" && x.version === run.version && x.created === run.created && label(x) === label(run));
+        if (!r) {
+          pair(run.config, run.version);
+          runs.push(run);
+          r = run;
+        }
+      }
+      if (!live || !r) return;
+      const run = r;
+      choose(run);
+      const i = run.frames.findIndex((fr) => fr.year === Number(q.get("year")));
+      if (i >= 0) setIdx(i);
+      const at = run.frames[Math.max(0, i)];
+      const spot = q.get("focus");
+      if (spot && stationXY(net, spot)) station(spot);
+      else if (spot && at.projects.some((p) => p.id === spot)) setModal({ kind: "project", id: spot });
+      rerender();
+    })().catch(() => live && toast.error("That run could not be opened. Showing the default replay."));
+    return () => {
+      live = false;
+    };
+    // Runs once: the link describes the state to open at.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Map overlay
   const dots: Dot[] = React.useMemo(() => {
