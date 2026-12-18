@@ -21,11 +21,36 @@ try {
   });
   const year = (i) => page.locator(ticks).nth(i).click();
 
-  // Replay: capital planner vs TTC baseline, seed 42, engine toronto-network-6.
+  // The replay opens on the best checked-in AI run, always followed: cursor plus decision feed.
   await page.goto(new URL("/simulation", base).href);
   await page.waitForSelector(ticks, { timeout: 30000 });
+  await page.waitForSelector("#gallery .model-card[data-active]", { timeout: 15000 });
   await page.waitForTimeout(2600);
   await page.screenshot({ path: shots + "/desk.png" });
+  assert.equal(await page.locator("#follow").count(), 0);
+  assert.equal(await page.getAttribute("#gallery .model-card[data-active]", "data-file"), "opus-5-5-high-e6-seed42");
+  assert.ok((await page.locator("#gallery .model-card[data-file]").count()) >= 5);
+  assert.match(await page.innerText("#opname"), /Claude Opus 5\.5/);
+  await page.waitForSelector("#follow-cursor");
+  assert.match(await page.innerText("#feed"), /following claude opus 5\.5/i);
+  assert.match(await page.innerText("#feed"), /Public rationale only, no private reasoning/);
+  assert.match(await page.innerText("#feed-step"), /2027 · 1\/\d+/);
+  await page.click("#next");
+  assert.match(await page.innerText("#feed-step"), /2027 · 2\//);
+  await page.locator("#decisions .feed-row").nth(3).click();
+  assert.match(await page.innerText("#feed-step"), /2027 · 4\//);
+  await page.click("#prev");
+  assert.match(await page.innerText("#feed-step"), /2027 · 3\//);
+  // Another checked-in model from the gallery.
+  await page.click('#gallery .model-card[data-file="grok-4-6-seed42"]');
+  await page.waitForFunction(() => document.querySelector("#opname")?.textContent.includes("Grok 4.6"));
+
+  // Capital planner vs TTC baseline by deep link, seed 42, engine toronto-network-6.
+  await page.goto(new URL("/simulation?run=planner", base).href);
+  await page.waitForSelector(ticks, { timeout: 30000 });
+  await page.waitForTimeout(1500);
+  assert.match(await page.innerText("#feed"), /Rule-based policy, not AI/);
+  await page.click("#tab-network");
   // 70 stations: Lines 1 and 2, plus Line 4 (Sheppard-Yonge is shared with Line 1).
   assert.equal(await page.locator(".point").count(), 70);
   assert.equal(await page.locator(ticks).count(), 30);
@@ -49,23 +74,34 @@ try {
   assert.match(await page.innerText("#instructions"), /No construction quote/);
   await page.keyboard.press("Escape");
   await year(7);
+  await page.click("#tab-plan");
   await page.click('[data-plan="demand1"]');
   assert.match(await page.innerText("#instructions"), /Opened 2033/);
   assert.match(await page.innerText("#instructions"), /First service 2034/);
   await page.keyboard.press("Escape");
+  await page.click("#tab-decisions");
   // Seed 42 opens the Ontario Line in 2032; relief ramps 5% → 10% → 15%.
   await year(5);
   assert.match(await page.innerText("#choices"), /open since 2032 · Line 1 relief 5\.0%/);
+  // Play walks through every decision of a year before moving on; 8× keeps this short.
   await year(0);
+  for (let k = 0; k < 3; k++) await page.click("#speed");
+  assert.equal(await page.innerText("#speed"), "8×");
   await page.click("#play");
-  await page.waitForFunction(() => document.querySelector("#runname").textContent.startsWith("2028"));
-  await page.click("#play");
+  await page.waitForFunction(() => document.querySelector("#runname").textContent.startsWith("2028"), null, { timeout: 20000 });
+  // A manual map drag pauses following.
+  await page.mouse.move(700, 420);
+  await page.mouse.down();
+  await page.mouse.move(740, 440);
+  await page.mouse.up();
+  assert.equal(await page.getAttribute("#play", "aria-label"), "Play");
+  await page.click("#speed");
   await page.selectOption("#measure", "backlog");
   await page.selectOption("#window", "5");
   await page.waitForTimeout(400);
   assert.equal(await page.locator("#chart .ch-table tr:has(td)").count(), 5);
   await year(0);
-  assert.match(await page.innerText("#choices"), /Rejected/i);
+  assert.match(await page.innerText("#decisions"), /Rejected/i);
   await page.click("text=Decision log");
   await page.waitForSelector(".decision-sheet .dt tbody tr");
   assert.match(await page.innerText(".decision-sheet"), /Rejected/i);
@@ -78,39 +114,17 @@ try {
   assert.deepEqual(exported.current.config, exported.other.config);
   await page.keyboard.press("Escape");
 
-  // Follow mode: a cursor steps through each year's recorded requests in submitted order.
-  await year(0);
-  await page.click("#follow");
-  assert.equal(await page.getAttribute("#follow", "aria-pressed"), "true");
-  await page.waitForSelector("#follow-cursor");
-  const first = await page.innerText("#follow-card");
-  assert.match(first, /2027 · 1\/\d+/);
-  assert.match(first, /Replaying recorded decisions · simulated\. Rule-based policy, not AI/);
-  await page.click("#next");
-  assert.notEqual(await page.innerText("#follow-card"), first);
-  await page.click("#prev");
-  assert.equal(await page.innerText("#follow-card"), first);
-  await page.click("#speed");
-  await page.click("#speed");
-  await page.click("#play");
-  await page.waitForFunction(() => document.querySelector("#runname").textContent.startsWith("2028"), null, { timeout: 20000 });
-  // A manual map drag pauses following.
-  await page.mouse.move(700, 400);
-  await page.mouse.down();
-  await page.mouse.move(740, 420);
-  await page.mouse.up();
-  assert.equal(await page.getAttribute("#play", "aria-label"), "Play");
-  await page.click("#speed");
-  await page.click("#follow");
-  assert.equal(await page.locator("#follow-card, #follow-cursor").count(), 0);
-
-  // A new deterministic run, then station search and TTC data.
-  await page.click("#newrun");
+  // A new deterministic run from the inline Run tab, then station search and TTC data.
+  await page.click("#tab-run");
+  await page.waitForSelector("#runform");
   await page.waitForFunction(() => !document.querySelector("#connection").textContent.startsWith("Looking"));
-  assert.match(await page.innerText("#connection"), /Local Ollama|Ollama not running|Model list unavailable/);
+  assert.match(await page.textContent("#connection"), /Local · Ollama: Ollama (running|not running)|Model list unavailable/);
+  assert.ok(await page.isDisabled("#start"));
+  await page.click("#scenario summary");
   await page.fill("#p-years", "4");
   await page.fill("#p-seed", "111");
-  await page.selectOption("#model", "fixed");
+  await page.click(".run-baselines summary");
+  await page.check('input[name="model"][value="fixed"]');
   assert.match(await page.innerText("#estimate"), /0 model calls/);
   await page.click("#start");
   await page.waitForFunction((s) => document.querySelectorAll(s).length === 4, ticks);
@@ -122,9 +136,14 @@ try {
   await page.click("#explore");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();
-  await page.waitForSelector(ticks);
+  // Phones start with the operator panel folded: the feed and the map show first.
+  await page.waitForSelector(ticks, { timeout: 15000 });
+  await page.waitForTimeout(1500);
   await page.screenshot({ path: shots + "/simphone.png" });
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+  assert.ok(await page.isVisible("#feed"));
   await page.click("#fold");
+  await page.click("#tab-network");
   await page.click("#log");
   assert.match(await page.innerText("#choices"), /Completed/i);
   await page.setViewportSize({ width: 1390, height: 910 });
@@ -162,18 +181,20 @@ try {
       },
     });
   });
-  await bench.goto(new URL("/simulation", base).href);
+  await bench.goto(new URL("/simulation?run=planner", base).href);
   await bench.waitForSelector(ticks, { timeout: 30000 });
   await bench.click("#benchmark");
   assert.match(await bench.innerText("#benchmark-empty"), /No AI runs/);
   assert.equal(await bench.locator("#benchmark-table tbody tr").count(), 3);
   await bench.keyboard.press("Escape");
-  await bench.click("#newrun");
+  await bench.click("#tab-run");
   await bench.waitForFunction(() => !document.querySelector("#connection").textContent.startsWith("Looking"));
-  await bench.selectOption("#model", plan.id);
+  await bench.check(`input[name="model"][value="${plan.id}"]`);
   assert.match(await bench.innerText("#estimate"), /through the claude tool\. Claude subscription calls use your plan's usage limits/);
-  assert.match(await bench.innerText("#connection"), /Subscriptions · Claude subscription/);
-  await bench.selectOption("#mode", "benchmark");
+  assert.match(await bench.textContent("#connection"), /Your subscription: Claude subscription · CLI found/);
+  assert.match(await bench.textContent("#connection"), /Local · Ollama: Ollama running · 3 models/);
+  await bench.check("#mode-benchmark");
+  await bench.click("#scenario summary");
   assert.ok(await bench.isDisabled("#start"));
   for (const o of fake) await bench.check(`#models input[value="${o.id}"]`);
   await bench.fill("#p-years", "3");
@@ -192,13 +213,14 @@ try {
   await bench.setViewportSize({ width: 390, height: 844 });
   await bench.screenshot({ path: shots + "/benchphone.png" });
   await bench.keyboard.press("Escape");
-  assert.ok((await bench.locator('#run optgroup[label^="Seed 7 "] option', { hasText: "Local · fake-a" }).count()) > 0);
+  await bench.setViewportSize({ width: 1390, height: 910 });
+  await bench.click("#tab-models");
+  assert.match(await bench.innerText("#gallery"), /saved in this browser/i);
+  assert.ok((await bench.locator("#gallery .model-card", { hasText: /Fake A[\s\S]*seed 7/i }).count()) > 0);
   assert.equal(await bench.locator(ticks).count(), 3);
   // The model card and yearly public summary for a stubbed AI run.
-  const fakeB = await bench.evaluate(() =>
-    [...document.querySelectorAll('#run optgroup[label^="Seed 7 "] option')].find((o) => o.textContent.includes("fake-b"))?.value,
-  );
-  await bench.selectOption("#run", fakeB);
+  await bench.locator("#gallery .model-card", { hasText: /Fake B[\s\S]*seed 7/i }).first().click();
+  assert.match(await bench.innerText("#opname"), /Fake B/i);
   await bench.click("#about");
   const card = await bench.innerText("#model-card");
   assert.match(card, /fake-b/);
@@ -206,34 +228,35 @@ try {
   assert.match(card, /360 reasoning/);
   assert.match(card, /4\.5 s in all/);
   await bench.keyboard.press("Escape");
+  await bench.click("#tab-network");
   await bench.click("text=Decision log");
   assert.match(await bench.innerText(".decision-sheet [data-summary]"), /Stub plan: repair Line 1 first/);
   await bench.keyboard.press("Escape");
   // One AI operator streams onto the map year by year, then saves only once every year succeeds.
-  await bench.click("#newrun");
-  await bench.waitForFunction(() => !document.querySelector("#connection").textContent.startsWith("Looking"));
-  await bench.selectOption("#model", fake[1].id);
+  await bench.click("#tab-run");
+  await bench.check("#mode-single");
+  await bench.check(`input[name="model"][value="${fake[1].id}"]`);
   assert.match(await bench.innerText("#estimate"), /Each year plays on the map as it arrives/);
   await bench.fill("#p-years", "2");
   slow = 800;
   await bench.click("#start");
   await bench.waitForSelector("#livebar");
   assert.match(await bench.innerText("#livebar"), /Live · Ollama · fake-b · year 1 of 2/);
-  assert.ok(await bench.isDisabled("#newrun"));
+  assert.ok(await bench.isDisabled("#start"));
+  assert.match(await bench.innerText("#gallery"), /running now/i);
   await bench.waitForSelector("#livebar", { state: "detached", timeout: 20000 });
   assert.equal(await bench.locator(ticks).count(), 2);
-  assert.match(await bench.$eval("#run", (s) => s.selectedOptions[0].textContent), /fake-b/);
+  assert.match(await bench.innerText("#opname"), /Fake B/i);
   // A failed run stays on screen as an unsaved partial run until the viewer goes back.
-  const saved = await bench.locator("#run option").count();
-  await bench.click("#newrun");
-  await bench.waitForFunction(() => !document.querySelector("#connection").textContent.startsWith("Looking"));
-  await bench.selectOption("#model", fake[2].id);
+  const saved = await bench.locator("#gallery button.model-card").count();
+  await bench.click("#tab-run");
+  await bench.check(`input[name="model"][value="${fake[2].id}"]`);
   await bench.click("#start");
   await bench.waitForSelector('#livebar[data-state="stopped"]', { timeout: 20000 });
   assert.match(await bench.innerText("#livebar"), /Stub model offline\. Partial run, not saved/);
   await bench.click("#livestop");
   assert.equal(await bench.locator("#livebar").count(), 0);
-  assert.equal(await bench.locator("#run option").count(), saved);
+  assert.equal(await bench.locator("#gallery button.model-card").count(), saved);
   await bench.close();
 
   // The model list never exposes hosted keys and is loopback-only.
