@@ -83,9 +83,6 @@ function Effort({ e }: { e: string | null }) {
 export function Plate({ rows, meta, foot }: { rows: LbRow[]; meta: string; foot?: React.ReactNode }) {
   return (
     <figure className="rs-plate" aria-labelledby="plate-title">
-      {["tl", "tr", "bl", "br"].map((k) => (
-        <i key={k} className="rs-screw" data-at={k} aria-hidden />
-      ))}
       <div className="rs-plate-in">
         <header>
           <h3 id="plate-title">Leaderboard</h3>
