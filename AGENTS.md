@@ -7,7 +7,7 @@ For a portable brief and reproducible example, read [HANDOFF.md](HANDOFF.md). Fo
 ## First steps
 
 1. Check `git status -sb` and the relevant files. Preserve unrelated work.
-2. Use Node 22.12+ and npm. On a fresh checkout run `npm ci`. Run `npm run dev` and open http://127.0.0.1:3000 (Next.js 16 App Router). Reuse a running server when possible.
+2. Use Node 22.12+ and npm. On a fresh checkout run `npm ci`. Run `npm run dev` and open http://127.0.0.1:3000 (Next.js 16 App Router): the research write-up is the home page and the simulator is at `/simulation`. Reuse a running server when possible.
 3. Pick the relevant subsystem below. The checked-in JSON is sufficient for the app and tests.
 
 | Change | Start here | Also check |
@@ -19,7 +19,7 @@ For a portable brief and reproducible example, read [HANDOFF.md](HANDOFF.md). Fo
 | Simulation timeline and projects | `components/ttc/replay/replay.tsx`, `projects.tsx`, `runs.ts` | Fabric Kit `Scrubber`, `LineChart`, `DataTable`, `check.mjs` |
 | Model inference (Ollama and hosted providers), usage and yearly summaries | `lib/server/operator.js`, `lib/server/subscriptions.js`, `lib/server/guard.ts`, `app/api/bench/*` | `lib/server/providers.test.js`, `new-run.tsx` identity checks, `model-card.tsx`, `lib/engine/summary.js` `usage()`, `.env.example` |
 | Benchmark reports in `public/reports` (generated) | `lib/research/reports.js`, `scripts/report.mjs` (`npm run reports`) | `lib/research/reports.test.js`, `public/reports/report.css`, `lib/research/stories.js` |
-| Historical review challenge | `lib/engine/bench.js`, `components/ttc/history/explorer.tsx`, `lib/server/runner.js` | `lib/engine/public-run.json`, `/?history=1` |
+| Historical review challenge | `lib/engine/bench.js`, `components/ttc/history/explorer.tsx`, `lib/server/runner.js` | `lib/engine/public-run.json`, `/simulation?history=1` |
 | Official input processing | `build.py`, `build_demand.py` (2021 Census grid), `requirements.txt` | `public/data/`, `components/ttc/sources.tsx`, data dictionary in `docs/data.md` |
 | UI primitives | `components/ui/*` (shadcn), `components/fabricui/*` + `lib/fabricui/*` (Fabric Kit) | `components.json`, `app/globals.css` |
 
