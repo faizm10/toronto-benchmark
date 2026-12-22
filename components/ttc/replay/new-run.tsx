@@ -90,8 +90,14 @@ const fields: Record<string, string> = {
   capital: "Annual capital · CAD M",
   synthetic: "New demand × (0.4–1.8)",
 };
-// Quick horizon choices within the engine's 2–30 year range; any other length goes in Scenario.
-const horizons = [2, 5, 10, 15, 20, 25, 30];
+// Run length offered by this form: 5–30 years, 10 by default whichever run is on screen.
+// The engine still accepts 2–30 (ranges.years) and its own default stays 30, so older
+// exports, deep links and the 30-year research comparisons replay unchanged.
+export const formYears = { min: 5, max: 30, initial: 10 };
+// Quick horizon choices; any other length within the form's range goes in Scenario.
+const horizons = [5, 10, 15, 20, 25, 30];
+const limits = (k: string): number[] =>
+  k === "years" ? [formYears.min, formYears.max] : (ranges as Record<string, number[]>)[k];
 const baselines = [
   ["planner", "Capital planner · non-AI"],
   ["fixed", "TTC baseline · non-AI"],
@@ -124,7 +130,7 @@ export function NewRun({
   const [chosen, setChosen] = React.useState<string[]>([]);
   const [repeats, setRepeats] = React.useState("3");
   const [values, setValues] = React.useState<Record<string, string>>(() =>
-    Object.fromEntries(Object.keys(fields).map((k) => [k, String(initial[k])])),
+    Object.fromEntries(Object.keys(fields).map((k) => [k, String(k === "years" ? formYears.initial : initial[k])])),
   );
   const [ops, setOps] = React.useState<{ ollama: boolean; operators: Operator[] } | null>(null);
   const [failed, setFailed] = React.useState(false);
@@ -366,8 +372,8 @@ export function NewRun({
               <Input
                 id={"p-" + k}
                 type="number"
-                min={(ranges as Record<string, number[]>)[k][0]}
-                max={(ranges as Record<string, number[]>)[k][1]}
+                min={limits(k)[0]}
+                max={limits(k)[1]}
                 step={["seed", "years"].includes(k) ? 1 : "any"}
                 value={values[k]}
                 disabled={busy}
