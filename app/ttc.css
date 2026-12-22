@@ -2557,7 +2557,7 @@ fieldset.field {
   .op-panel {
     top: 10px;
     left: 10px;
-    right: 110px;
+    right: 146px; /* clears the four-button results pill (Scores, Benchmark, TTC data, 3D) */
     bottom: auto;
     width: auto;
     max-height: 62%;
@@ -2619,4 +2619,411 @@ fieldset.field {
   .app-shell.sim:has(#feed) .story-card {
     width: auto;
   }
+}
+
+/* ---------- 3D view: toggle and the Union Station card ---------- */
+.bench-group > button[aria-pressed="true"],
+.zoom > .view3d-zoom[aria-pressed="true"] {
+  color: var(--accent-blue);
+  background: color-mix(in oklab, var(--accent-blue) 14%, transparent);
+}
+.zoom > .view3d-zoom {
+  padding: 0;
+  font-size: 12px;
+  font-weight: 700;
+}
+.zoom > .view3d-zoom .bench-icon {
+  display: none;
+}
+.union3d {
+  display: block;
+  top: 62px;
+  left: calc(var(--op-w) + 28px);
+  width: min(300px, calc(100% - var(--op-w) - var(--feed-w) - 56px));
+  max-height: calc(100% - 62px - var(--dock-h, 220px) - 36px);
+  overflow: auto;
+  font-size: 12.5px;
+}
+.union3d > summary {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 8px 9px 14px;
+  list-style: none;
+  cursor: pointer;
+  background: var(--glass);
+}
+.union3d > summary::-webkit-details-marker {
+  display: none;
+}
+.union3d > summary > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.union3d > summary b {
+  font-size: 14px;
+}
+.union3d > summary small {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.union3d-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 2px 14px 14px;
+}
+.union3d-body section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.union3d-body h4 {
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.union3d-lines span,
+.union3d-sim {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.union3d-projects {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.union3d-projects button {
+  display: grid;
+  grid-template-columns: 10px 1fr;
+  align-items: center;
+  column-gap: 8px;
+  width: 100%;
+  padding: 5px 6px;
+  border-radius: 8px;
+  text-align: left;
+}
+.union3d-projects button:hover,
+.union3d-projects button:focus-visible {
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+.union3d-projects i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.union3d-projects small {
+  grid-column: 2;
+  color: var(--muted-foreground);
+}
+.union3d-note {
+  font-size: 11.5px;
+}
+@media (max-width: 800px) {
+  .union3d {
+    top: 66px;
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-height: 46dvh;
+  }
+}
+
+/* ---------- Google Photorealistic 3D Tiles and Street View ---------- */
+/* Google's attribution sits in its own strip under the timeline, clear of every panel. */
+.google-credits {
+  position: absolute;
+  z-index: 8;
+  left: 12px;
+  right: 12px;
+  bottom: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 8px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--background) 82%, transparent);
+  pointer-events: none;
+}
+.google-credits b {
+  font-weight: 700;
+}
+.app-shell.sim:has(#feed) .google-credits {
+  left: calc(var(--op-w) + 28px);
+  right: calc(var(--feed-w) + 28px);
+}
+.canvas[data-photoreal] .dock--replay {
+  bottom: 44px;
+}
+.streetview-frame {
+  position: relative;
+  height: min(62dvh, 560px);
+  border-radius: 10px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--foreground) 6%, transparent);
+}
+.streetview-pano {
+  position: absolute;
+  inset: 0;
+}
+.streetview-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+.streetview-status[role="alert"] {
+  color: #e5484d;
+}
+@media (max-width: 800px) {
+  .app-shell.sim:has(#feed) .google-credits {
+    left: 8px;
+    right: 8px;
+    bottom: 4px;
+  }
+  .canvas[data-photoreal] .dock--replay {
+    bottom: 40px;
+  }
+  .canvas[data-photoreal] .feed-panel {
+    bottom: calc(var(--dock-h, 200px) + 46px);
+  }
+}
+/* The timeline sits higher above the credits strip; keep the Union card clear of it. */
+.canvas[data-photoreal] .union3d {
+  max-height: calc(100% - 62px - var(--dock-h, 220px) - 58px);
+}
+@media (max-width: 800px) {
+  .canvas[data-photoreal] .union3d {
+    max-height: 46dvh;
+  }
+}
+/* deck.gl puts its canvas in the map's top-left control box (z-index 2), which would cover the
+   SVG lines and stations (z-index 1). Keep that box just above the basemap canvas instead. */
+#base :is(.maplibregl-ctrl-top-left, .mapboxgl-ctrl-top-left):has(#deckgl-overlay) {
+  z-index: 0;
+}
+
+/* ---------- Underground: schematic three.js scene over the map area ---------- */
+.underground {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: #07090d;
+}
+.underground-scene {
+  position: absolute;
+  inset: 0;
+}
+.underground-scene canvas {
+  display: block;
+  outline: none;
+}
+.underground-status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: #c8d0dc;
+  pointer-events: none;
+}
+.underground-status[role="alert"] {
+  color: #e5484d;
+}
+/* The map's zoom buttons and the Google credits belong to the street view. */
+.canvas[data-under] .zoom,
+.canvas[data-under] .google-credits {
+  display: none;
+}
+/* Underground is immersive: the operator panel and the chart step aside (the decision feed,
+   live pill and timeline stay) and the underground card takes the operator's slot. */
+.canvas[data-under] #operator,
+.canvas[data-under] #plot {
+  display: none;
+}
+.canvas[data-under] .dock--replay {
+  left: 14px;
+}
+.ug-card {
+  top: 14px;
+  left: 14px;
+  width: var(--op-w);
+  max-height: calc(100% - 28px - var(--dock-h, 120px) - 22px);
+  overflow: auto;
+  gap: 10px;
+  padding: 12px 14px 14px;
+  font-size: 12.5px;
+  color: var(--foreground);
+}
+.ug-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ug-head > span {
+  display: flex;
+  flex-direction: column;
+}
+.ug-head b {
+  font-size: 14px;
+}
+.ug-head small {
+  font-size: 11px;
+  color: var(--muted-foreground);
+}
+.ug-card .seg-tabs button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.ug-card .seg-tabs button[aria-pressed="true"] {
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: var(--shadow);
+}
+.ug-status {
+  min-height: 2.6em;
+}
+.ug-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 36px);
+  grid-template-rows: repeat(2, 32px);
+  gap: 4px;
+  justify-content: start;
+}
+.ug-pad button {
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--foreground) 8%, transparent);
+  touch-action: none;
+  user-select: none;
+}
+.ug-pad button:active {
+  background: color-mix(in oklab, var(--accent-blue) 30%, transparent);
+}
+.ug-pad [data-k="forward"] {
+  grid-column: 2;
+  grid-row: 1;
+}
+.ug-pad [data-k="left"] {
+  grid-column: 1;
+  grid-row: 2;
+}
+.ug-pad [data-k="back"] {
+  grid-column: 2;
+  grid-row: 2;
+}
+.ug-pad [data-k="right"] {
+  grid-column: 3;
+  grid-row: 2;
+}
+.ug-legend > summary {
+  cursor: pointer;
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+.ug-legend ul {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+.ug-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 3px;
+  vertical-align: -1px;
+}
+.ug-legend i.slow {
+  background: #f97316;
+}
+.ug-legend i.severe {
+  background: #e5484d;
+}
+.ug-legend i.wire {
+  background: repeating-linear-gradient(45deg, #8b5cf6 0 2px, transparent 2px 5px);
+  outline: 1px solid #8b5cf6;
+}
+.ug-note {
+  font-size: 11px;
+}
+@media (max-width: 800px) {
+  .ug-card {
+    top: 10px;
+    left: 10px;
+    right: 146px;
+    width: auto;
+    max-height: 40dvh;
+  }
+  .canvas[data-under] .dock--replay {
+    left: 8px;
+  }
+  .ug-legend {
+    display: none;
+  }
+}
+.ug-quality {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+.ug-quality span {
+  margin-right: 4px;
+}
+.ug-quality button {
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-edge);
+}
+.ug-quality button[aria-pressed="true"] {
+  color: var(--foreground);
+  background: color-mix(in oklab, var(--accent-blue) 22%, transparent);
+  border-color: color-mix(in oklab, var(--accent-blue) 50%, transparent);
+}
+.ug-place {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--muted-foreground);
+}
+.ug-place select {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--glass-edge);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 12.5px;
+}
+.ug-legend i.people {
+  border-radius: 50%;
+  background: #7a6a55;
 }
