@@ -75,10 +75,17 @@ These are installed by `npm ci` and are not stored in the repository. Each keeps
 | lucide-react | ISC | Icons |
 | class-variance-authority | Apache-2.0 | Component variants |
 | playwright | Apache-2.0 | Browser check (`npm run test:browser`) |
+| three | MIT | The schematic Underground scene. Loaded only when the viewer goes underground. |
+| postprocessing | Zlib | Bloom, AgX tone mapping and SMAA in the Underground scene (High quality). Loaded only underground. |
+| n8ao | CC0-1.0 | Ambient occlusion in the Underground scene (High quality). Loaded only underground. |
+| @fontsource-variable/jost | OFL-1.1 | Station lettering in the Underground scene. Loaded only underground. |
+| @deck.gl/*, @luma.gl/*, @loaders.gl/core, @math.gl/core | MIT | Draws Google Photorealistic 3D Tiles in the 3D view. Loaded only when `NEXT_PUBLIC_GOOGLE_MAPS_KEY` is set and the viewer turns photorealistic mode on. |
 
 ## Services and data
 
 - **Basemap:** [OpenFreeMap](https://openfreemap.org) tiles with data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) (ODbL). The Leaflet fallback uses OpenStreetMap's standard tiles. The map shows the required attribution.
+- **Underground textures:** Tiles054, Granite002A, Concrete046 and Gravel043 from [ambientCG](https://ambientcg.com), CC0 1.0, resized into `public/textures/underground/`. Sources and choices: [docs/3d-assets.md](docs/3d-assets.md).
+- **Google Maps Platform (optional):** with `NEXT_PUBLIC_GOOGLE_MAPS_KEY` set, [Photorealistic 3D Tiles](https://developers.google.com/maps/documentation/tile/3d-tiles) and the Street View panorama load from Google under the [Google Maps Platform Terms](https://cloud.google.com/maps-platform/terms) and [Map Tiles API policies](https://developers.google.com/maps/documentation/tile/policies). The app shows Google's attribution and does not download, cache or derive content from them.
 - **TTC, City of Toronto and Ontario data:** see [License and data](README.md#license-and-data).
 
 ## Acknowledgements
