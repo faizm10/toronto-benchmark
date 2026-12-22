@@ -132,7 +132,7 @@ export default function Methodology() {
               <code>toronto-capital-3</code> and <code>toronto-capital-2</code> still replay exactly with their own
               engines; v2 has no Ontario Line. Each year from 2027, an operator sees the opening state, demand, incidents,
               constraints and funding. It requests actions, the simulator checks them in order, then records the
-              resulting year. The user chooses 2–30 years. A seed fixes identical external events across operators. Each
+              resulting year. The engine accepts 2–30 years; the simulator&apos;s run form offers 5–30 and starts at 10. A seed fixes identical external events across operators. Each
               seed produces a possible scenario, with no probabilities attached to real TTC outcomes.
             </p>
             <Diagram n={1} title="One simulated year" caption="Every operator, AI or not, goes through the same loop with the same seeded events.">

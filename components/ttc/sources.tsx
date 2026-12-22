@@ -134,6 +134,17 @@ export function Methods({ year, data, setup }: { year: number; data: History[str
         Without Mapbox, MapLibre uses OpenFreeMap. Leaflet with OpenStreetMap tiles provides a further fallback with the
         same local GTFS overlay.
       </p>
+      <h3 id="google">Google 3D and Street View (optional)</h3>
+      <p>
+        With <code>NEXT_PUBLIC_GOOGLE_MAPS_KEY</code> set, the 3D view offers{" "}
+        <a className="src" target="_blank" rel="noopener" href="https://developers.google.com/maps/documentation/tile/3d-tiles">
+          Google Photorealistic 3D Tiles ↗
+        </a>{" "}
+        and Google&apos;s own Street View panorama at Union Station. Both are off until chosen, load straight from Google
+        in the browser and are billed to that key&apos;s account. Google&apos;s imagery is shown with its attribution and is
+        never downloaded, stored or used to build models. Restrict the key by HTTP referrer and to the Map Tiles API and
+        Maps JavaScript API. Lines, stations and projects drawn over it are this simulator&apos;s own data.
+      </p>
       <p>
         <a href="/data/network.json" download>
           Network JSON ↓

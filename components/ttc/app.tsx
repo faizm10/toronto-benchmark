@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { useTheme } from "next-themes";
-import { BookOpen, Maximize, Minus, Moon, Newspaper, Plus, Sun, TriangleAlert, Users } from "lucide-react";
+import { BookOpen, Crosshair, Maximize, Minus, Moon, Newspaper, Plus, Sun, TriangleAlert, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,7 +16,9 @@ import { Cite, Methods } from "./sources";
 import { LineBadge } from "./line-badge";
 import { Replay, type ReplayHandle } from "./replay/replay";
 import { Explorer } from "./history/explorer";
-import { fmt, LINES, stationXY, type History, type Network } from "@/lib/ttc";
+import { View3DButton, type View3DControl } from "./view-3d";
+import { StreetView } from "./street-view";
+import { fmt, LINES, stationName, stationXY, type History, type Network } from "@/lib/ttc";
 import { ontarioLine } from "@/lib/engine/ontario.js";
 import type { XY } from "@/lib/map-engine";
 import type { CatalogEntry } from "./replay/types";
@@ -25,6 +27,12 @@ type Data = { net: Network; history: History };
 
 // Lines and stations never change; neither does the checked-in run list.
 const none: CatalogEntry[] = [];
+// The 3D view opens on Union Station (GTFS Line 1 stop UNION).
+const HOME_3D = "UNION";
+// Optional public Google Maps key (checked in next.config.ts) for photorealistic 3D and Street View.
+const mapsKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY || "";
+type Photo = { on: boolean; busy: boolean; error?: string; credits: string[] };
+const photoOff: Photo = { on: false, busy: false, credits: [] };
 
 export function App({ catalog = none }: { catalog?: CatalogEntry[] }) {
   const params = useSearchParams();
@@ -75,36 +83,130 @@ function Shell({ data: { net, history }, legacy, catalog }: { data: Data; legacy
   const [sources, setSources] = React.useState<null | "top" | "setup">(null);
   const [provider, setProvider] = React.useState("");
   const [benchYear, setBenchYear] = React.useState(2026);
+  // 3D is requested by ?view=3d or the toggle, and shown only on a WebGL basemap.
+  const params = useSearchParams();
+  const [three, setThree] = React.useState(() => ["3d", "underground"].includes(params.get("view") ?? ""));
+  const [can3d, setCan3d] = React.useState(false);
+  const on3d = three && can3d;
+  // The schematic Underground scene (?view=underground) is entered from the 3D view and
+  // returns to it, so it rides on the same WebGL check.
+  const [under, setUnder] = React.useState(() => params.get("view") === "underground");
+  const onUnder = on3d && under;
   const map = React.useRef<MapHandle>(null);
   const replay = React.useRef<ReplayHandle>(null);
   const canvas = React.useRef<HTMLElement>(null);
   const aside = React.useRef<HTMLElement>(null);
   const lines: number[] = filter ? [filter] : [...LINES];
 
+  // Fits the network to the space the panels leave. In 3D, "fit" is the tilted Union close-up,
+  // centred in that same space.
   const fit = React.useCallback(() => {
     const el = canvas.current;
     if (!el) return;
     const narrow = el.clientWidth < 600;
-    const points: XY[] = lines.flatMap((n) => net[n].path);
-    if (sim) points.push(...(replay.current?.points() ?? []));
-    else points.push(...ontarioLine.stations.map((s) => s.xy as XY));
     // The replay keeps an operator column on the left, the decision feed on the right and the
-    // timeline between them: fit the network to the space they leave.
+    // timeline between them.
     const c = el.getBoundingClientRect();
     const box = (id: string) => (sim && !narrow ? document.getElementById(id)?.getBoundingClientRect() : undefined);
     const [op, feed, dock] = [box("operator"), box("feed"), box("dock")];
-    map.current?.fit(points, {
+    const pad = {
       left: op ? op.right - c.left + 16 : sim && !narrow ? Math.min(330, el.clientWidth * 0.26) : narrow ? 23 : 70,
       right: feed ? c.right - feed.left + 16 : narrow ? 24 : sim ? Math.min(260, el.clientWidth * 0.2) : 55,
       top: sim ? (narrow ? 118 : 80) : narrow ? 120 : 90,
       bottom: dock ? c.bottom - dock.top + 16 : sim ? (narrow ? 250 : 262) : narrow ? 145 : 175,
-    });
+    };
+    const view = map.current?.proj?.view3d;
+    const home = stationXY(net, HOME_3D);
+    if (on3d && view?.on && home) {
+      view.home(home, [(pad.left - pad.right) / 2, (pad.top - pad.bottom) / 2]);
+      return;
+    }
+    const points: XY[] = lines.flatMap((n) => net[n].path);
+    if (sim) points.push(...(replay.current?.points() ?? []));
+    else points.push(...ontarioLine.stations.map((s) => s.xy as XY));
+    map.current?.fit(points, pad);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sim, filter, net]);
+  }, [sim, filter, net, on3d]);
 
+  // Switch the camera mode first, then frame the view for it (effects run in this order).
+  React.useEffect(() => {
+    map.current?.proj?.view3d?.set(on3d);
+  }, [on3d]);
   React.useEffect(() => {
     requestAnimationFrame(fit);
   }, [fit]);
+
+  // The provider is known once the basemap is ready; a later fallback calls this again.
+  const ready = () => {
+    fit();
+    requestAnimationFrame(() => setCan3d(!!map.current?.proj?.view3d));
+  };
+  // Photorealistic Google 3D Tiles, inside the 3D view only. Closing the 3D view turns it off
+  // in the map engine too.
+  const [photo, setPhoto] = React.useState<Photo>(photoOff);
+  const [street, setStreet] = React.useState(false);
+  const photoOn = on3d && photo.on;
+  const togglePhoto = async () => {
+    const p = map.current?.proj?.view3d?.photoreal;
+    const at = stationXY(net, HOME_3D);
+    if (!p || !at) return;
+    if (photo.on) {
+      await p.set(false);
+      return setPhoto(photoOff);
+    }
+    setPhoto({ on: true, busy: true, credits: [] });
+    try {
+      await p.set(true, {
+        at,
+        // Busy until the first tiles arrive with their credits.
+        onCredits: (credits) => setPhoto((s) => (s.on ? { ...s, busy: false, credits } : s)),
+        onError: (error) => {
+          void p.set(false);
+          setPhoto({ ...photoOff, error });
+        },
+      });
+    } catch (e) {
+      setPhoto({ ...photoOff, error: "Photorealistic 3D needs WebGL2 and could not start: " + (e instanceof Error ? e.message : String(e)) });
+    }
+  };
+
+  // `history` in this component is the incident data.
+  const setView = (view: string | null) => {
+    const u = new URL(location.href);
+    if (view) u.searchParams.set("view", view);
+    else u.searchParams.delete("view");
+    window.history.replaceState(window.history.state, "", u);
+  };
+  const toggle3d = () => {
+    const next = !on3d;
+    if (!next) {
+      setPhoto(photoOff);
+      setUnder(false);
+    }
+    setThree(next);
+    setView(next ? "3d" : null);
+  };
+  // Underground covers the map, so Google tiles (if on) stop rather than render unseen.
+  const underground = (on: boolean) => {
+    if (on && photo.on) {
+      void map.current?.proj?.view3d?.photoreal?.set(false);
+      setPhoto(photoOff);
+    }
+    setUnder(on);
+    setView(on ? "underground" : "3d");
+    if (!on) requestAnimationFrame(fit);
+  };
+  // The map engine offers photorealistic mode on every WebGL map when the key is set.
+  const google = on3d && !!mapsKey;
+  const view3d: View3DControl = {
+    on: on3d,
+    can: can3d,
+    toggle: toggle3d,
+    home: fit,
+    under: onUnder,
+    underground,
+    ...(google ? { photo: { on: photoOn, busy: photoOn && photo.busy, error: photo.error, toggle: togglePhoto }, streetView: () => setStreet(true) } : {}),
+  };
 
   const home = () => {
     setSelected("");
@@ -230,8 +332,8 @@ function Shell({ data: { net, history }, legacy, catalog }: { data: Data; legacy
         </div>
       </header>
       <main className="app-main">
-        <section id="canvas" ref={canvas} className="canvas" aria-label="Toronto subway map">
-          <MapCanvas ref={map} theme={theme} onProvider={setProvider} onReady={fit}>
+        <section id="canvas" ref={canvas} className="canvas" aria-label="Toronto subway map" data-photoreal={photoOn || undefined} data-under={(sim && !legacy && onUnder) || undefined}>
+          <MapCanvas ref={map} theme={theme} onProvider={setProvider} onReady={ready}>
             <div className={sim ? "contents" : "hidden"}>
               {legacy ? (
                 <Explorer
@@ -254,6 +356,7 @@ function Shell({ data: { net, history }, legacy, catalog }: { data: Data; legacy
                   focus={(xy) => map.current?.focus(xy)}
                   fit={fit}
                   active={sim}
+                  view3d={view3d}
                 />
               )}
             </div>
@@ -320,14 +423,35 @@ function Shell({ data: { net, history }, legacy, catalog }: { data: Data; legacy
                 <Minus />
               </Button>
             </div>
-            <Button variant="ghost" size="icon-sm" className="glass" id="fit" aria-label="Fit routes" title="Fit routes" onClick={fit}>
-              <Maximize />
+            {/* In 3D this is the reset-view control: back to the tilted Union close-up. */}
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="glass"
+              id="fit"
+              aria-label={on3d ? "Recentre on Union Station" : "Fit routes"}
+              title={on3d ? "Recentre on Union Station" : "Fit routes"}
+              onClick={fit}
+            >
+              {on3d ? <Crosshair /> : <Maximize />}
             </Button>
+            {/* The replay has its own 3D button in the results pill. */}
+            {(!sim || legacy) && <View3DButton view={view3d} id="view3d-data" className="glass view3d-zoom" />}
           </div>
           <button id="provider" className="provider" onClick={() => setSources("setup")}>
             {provider}
           </button>
+          {/* Google's attribution for the 3D tiles in view: its own strip, never under a panel. */}
+          {photoOn && (
+            <div id="google-credits" className="google-credits" role="note" aria-label="Google Maps attribution">
+              <b>Google Maps</b>
+              {photo.credits.length > 0 && <span>{photo.credits.join(" · ")}</span>}
+            </div>
+          )}
         </section>
+        {mapsKey && stationXY(net, HOME_3D) && (
+          <StreetView open={street} onOpenChange={setStreet} at={stationXY(net, HOME_3D)!} name={stationName(net, HOME_3D) + " Station"} mapsKey={mapsKey} />
+        )}
         {!sim && (
           <aside ref={aside} className="data-aside">
             <div id="panel">

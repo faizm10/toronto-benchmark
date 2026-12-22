@@ -20,6 +20,12 @@ try {
     if (m.type() === "error") console.log(m.text().slice(0, 120));
   });
   const year = (i) => page.locator(ticks).nth(i).click();
+  // Google Maps Platform content is opt-in: nothing may load from Google until the viewer asks.
+  const google = [];
+  page.on("request", (r) => /googleapis\.com|maps\.gstatic\.com/.test(r.url()) && google.push(r.url()));
+  // Underground textures and its font load only when going underground.
+  const underAssets = [];
+  page.on("request", (r) => /textures\/underground|jost/i.test(r.url()) && underAssets.push(r.url()));
 
   // The replay opens on the best checked-in AI run, always followed: cursor plus decision feed.
   await page.goto(new URL("/simulation", base).href);
@@ -44,6 +50,84 @@ try {
   // Another checked-in model from the gallery.
   await page.click('#gallery .model-card[data-file="grok-4-6-seed42"]');
   await page.waitForFunction(() => document.querySelector("#opname")?.textContent.includes("Grok 4.6"));
+
+  // 3D view: a tilted close-up of Union Station with its place card, shareable as ?view=3d.
+  // The Leaflet fallback (no WebGL) keeps the toggle disabled with a reason.
+  await page.waitForFunction(
+    () => !document.querySelector("#view3d")?.disabled || /Fallback|GTFS only/.test(document.querySelector("#provider")?.textContent ?? ""),
+    null,
+    { timeout: 15000 },
+  );
+  if (await page.isDisabled("#view3d")) assert.match(await page.getAttribute("#view3d", "aria-label"), /needs the WebGL map/);
+  else {
+    await page.click("#view3d");
+    assert.equal(await page.getAttribute("#view3d", "aria-pressed"), "true");
+    assert.match(page.url(), /view=3d/);
+    const card = await page.innerText("#union3d");
+    assert.match(card, /Union Station/);
+    assert.match(card, /183,091/);
+    assert.match(card, /GO Transit, UP Express and the PATH are not modelled/);
+    assert.equal(await page.getAttribute("#fit", "aria-label"), "Recentre on Union Station");
+    // With a Google Maps key the card offers photorealistic 3D and Street View, both off;
+    // without one neither control exists. Either way Google has not been contacted.
+    if (await page.locator("#realistic").count()) {
+      assert.equal(await page.getAttribute("#photoreal", "aria-pressed"), "false");
+      assert.ok(await page.isVisible("#streetview-open"));
+    } else assert.equal(await page.locator("#photoreal, #streetview-open, #google-credits").count(), 0);
+    assert.deepEqual(google, []);
+    await page.waitForTimeout(1800);
+    await page.screenshot({ path: shots + "/desk3d.png" });
+    // Union sits in the open map area between the operator panel and the feed.
+    const [union, op, feed] = await Promise.all(['.point[data-key="UNION"]', "#operator", "#feed"].map((s) => page.locator(s).boundingBox()));
+    assert.ok(union.x > op.x + op.width && union.x < feed.x, "Union is centred between the panels");
+    await page.click("#view3d");
+    assert.equal(await page.locator("#union3d").count(), 0);
+    assert.doesNotMatch(page.url(), /view=3d/);
+    await page.goto(new URL("/simulation?view=3d", base).href);
+    await page.waitForSelector("#union3d", { timeout: 30000 });
+    assert.equal(await page.getAttribute("#view3d", "aria-pressed"), "true");
+
+    // Underground: schematic tunnels, platforms and simulated trains, starting on the Union platform.
+    assert.deepEqual(underAssets, []);
+    await page.click("#underground-enter");
+    await page.waitForSelector("#underground canvas", { timeout: 20000 });
+    assert.ok(underAssets.some((u) => /wall-color\.jpg/.test(u)), "CC0 textures load on entry");
+    await page.click("#ug-quality-low");
+    assert.equal(await page.getAttribute("#ug-quality-low", "aria-pressed"), "true");
+    await page.click("#ug-quality-high");
+    assert.equal(await page.getAttribute("#ug-quality-high", "aria-pressed"), "true");
+    assert.match(page.url(), /view=underground/);
+    assert.match(await page.innerText("#ug-note"), /Schematic: tunnels follow GTFS routes at an assumed depth/);
+    await page.waitForFunction(() => /Union · Line 1 platform/.test(document.querySelector("#ug-status")?.textContent ?? ""));
+    assert.equal(await page.isVisible("#operator"), false);
+    assert.ok(await page.isVisible("#feed"));
+    assert.ok(await page.isVisible("#timeline"));
+    // Any station on any line: Walk moves there.
+    await page.selectOption("#ug-station", "2:BLOORYONGE");
+    await page.waitForFunction(() => /Bloor-Yonge · Line 2 platform/.test(document.querySelector("#ug-status")?.textContent ?? ""));
+    await page.selectOption("#ug-station", "1:UNION");
+    await page.waitForFunction(() => /Union · Line 1 platform/.test(document.querySelector("#ug-status")?.textContent ?? ""));
+    await page.click("#ug-ride");
+    await page.waitForFunction(() => /towards Finch/.test(document.querySelector("#ug-status")?.textContent ?? ""));
+    await page.click("#ug-direction");
+    await page.waitForFunction(() => /towards Vaughan/.test(document.querySelector("#ug-status")?.textContent ?? ""));
+    await page.click("#ug-overview");
+    assert.match(await page.innerText("#ug-status"), /street level/);
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: shots + "/underground.png" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForTimeout(500);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+    await page.screenshot({ path: shots + "/underground-phone.png" });
+    await page.setViewportSize({ width: 1390, height: 910 });
+    await page.click("#ug-back");
+    await page.waitForSelector("#union3d");
+    assert.match(page.url(), /view=3d/);
+    assert.equal(await page.locator("#underground").count(), 0);
+    await page.goto(new URL("/simulation?view=underground", base).href);
+    await page.waitForSelector("#underground canvas", { timeout: 30000 });
+    assert.deepEqual(google, []);
+  }
 
   // Capital planner vs TTC baseline by deep link, seed 42, engine toronto-network-6.
   await page.goto(new URL("/simulation?run=planner", base).href);
@@ -124,14 +208,20 @@ try {
   await page.waitForFunction(() => !document.querySelector("#connection").textContent.startsWith("Looking"));
   assert.match(await page.textContent("#connection"), /Local · Ollama: Ollama (running|not running)|Model list unavailable/);
   assert.ok(await page.isDisabled("#start"));
+  // New runs default to 10 years whatever run is on screen; the form allows 5–30.
+  assert.equal(await page.inputValue("#p-years"), "10");
+  assert.ok(await page.isChecked("#horizon-10"));
+  assert.equal(await page.locator("#horizon-2").count(), 0);
   await page.click("#scenario summary");
-  await page.fill("#p-years", "4");
+  assert.equal(await page.getAttribute("#p-years", "min"), "5");
+  assert.equal(await page.getAttribute("#p-years", "max"), "30");
+  await page.fill("#p-years", "6");
   await page.fill("#p-seed", "111");
   await page.click(".run-baselines summary");
   await page.check('input[name="model"][value="fixed"]');
   assert.match(await page.innerText("#estimate"), /0 model calls/);
   await page.click("#start");
-  await page.waitForFunction((s) => document.querySelectorAll(s).length === 4, ticks);
+  await page.waitForFunction((s) => document.querySelectorAll(s).length === 6, ticks);
   await page.fill("#station-search input", "Union");
   await page.keyboard.press("Enter");
   assert.match(await page.innerText("#choices"), /Union/);
@@ -205,13 +295,13 @@ try {
   await bench.click("#scenario summary");
   assert.ok(await bench.isDisabled("#start"));
   for (const o of fake) await bench.check(`#models input[value="${o.id}"]`);
-  await bench.fill("#p-years", "3");
+  await bench.fill("#p-years", "6");
   // A length that isn't a preset leaves the preset row unselected.
   assert.equal(await bench.locator('input[name="horizon"]:checked').count(), 0);
   await bench.fill("#p-seed", "7");
-  assert.match(await bench.innerText("#estimate"), /Up to 27 model calls: 3 models × 3 runs \(seeds 7, 8, 9\)/);
+  assert.match(await bench.innerText("#estimate"), /Up to 54 model calls: 3 models × 3 runs \(seeds 7, 8, 9\)/);
   await bench.check(`#models input[value="${plan.id}"]`);
-  assert.match(await bench.innerText("#estimate"), /Up to 36 model calls.*not an API key/);
+  assert.match(await bench.innerText("#estimate"), /Up to 72 model calls.*not an API key/);
   await bench.uncheck(`#models input[value="${plan.id}"]`);
   await bench.click("#start");
   await bench.waitForSelector("#benchmark-table", { timeout: 20000 });
@@ -227,16 +317,17 @@ try {
   await bench.click("#tab-models");
   assert.match(await bench.innerText("#gallery"), /saved in this browser/i);
   assert.ok((await bench.locator("#gallery .model-card", { hasText: /Fake A[\s\S]*seed 7/i }).count()) > 0);
-  assert.equal(await bench.locator(ticks).count(), 3);
+  assert.equal(await bench.locator(ticks).count(), 6);
   // The model card and yearly public summary for a stubbed AI run.
   await bench.locator("#gallery .model-card", { hasText: /Fake B[\s\S]*seed 7/i }).first().click();
   assert.match(await bench.innerText("#opname"), /Fake B/i);
   await bench.click("#about");
   const card = await bench.innerText("#model-card");
   assert.match(card, /fake-b/);
-  assert.match(card, /18k/);
-  assert.match(card, /360 reasoning/);
-  assert.match(card, /4\.5 s in all/);
+  // Six stubbed years: 6 × 6,000 in, 6 × 120 reasoning, 6 × 1.5 s.
+  assert.match(card, /36k/);
+  assert.match(card, /720 reasoning/);
+  assert.match(card, /9\.0 s in all/);
   await bench.keyboard.press("Escape");
   await bench.click("#tab-network");
   await bench.click("text=Decision log");
@@ -247,15 +338,33 @@ try {
   await bench.check("#mode-single");
   await bench.check(`input[name="model"][value="${fake[1].id}"]`);
   assert.match(await bench.innerText("#estimate"), /Each year plays on the map as it arrives/);
-  await bench.fill("#p-years", "2");
+  await bench.fill("#p-years", "5");
   slow = 800;
+  // Watched in 3D, then underground: the live pill, decision feed and timeline stay on top.
+  const in3d = !(await bench.isDisabled("#view3d"));
+  if (in3d) await bench.click("#view3d");
   await bench.click("#start");
   await bench.waitForSelector("#livebar");
-  assert.match(await bench.innerText("#livebar"), /Live · Ollama · fake-b · year 1 of 2/);
+  assert.match(await bench.innerText("#livebar"), /Live · Ollama · fake-b · year 1 of 5/);
   assert.ok(await bench.isDisabled("#start"));
   assert.match(await bench.innerText("#gallery"), /running now/i);
+  if (in3d) {
+    await bench.waitForSelector("#follow-cursor", { timeout: 10000 });
+    assert.ok(await bench.isVisible("#union3d"));
+    assert.match(await bench.innerText("#feed"), /Public rationale only, no private reasoning/);
+    await bench.click("#underground-enter");
+    await bench.waitForSelector("#underground canvas", { timeout: 20000 });
+    assert.ok(await bench.isVisible("#livebar"));
+    // The feed keeps following the model year by year while underground.
+    await bench.waitForFunction(() => /^2028/.test(document.querySelector("#feed-step")?.textContent ?? ""), null, { timeout: 15000 });
+    assert.match(await bench.innerText("#ug-card"), /simulated trains/);
+  }
   await bench.waitForSelector("#livebar", { state: "detached", timeout: 20000 });
-  assert.equal(await bench.locator(ticks).count(), 2);
+  if (in3d) {
+    await bench.click("#ug-back");
+    await bench.click("#view3d");
+  }
+  assert.equal(await bench.locator(ticks).count(), 5);
   assert.match(await bench.innerText("#opname"), /Fake B/i);
   // A failed run stays on screen as an unsaved partial run until the viewer goes back.
   const saved = await bench.locator("#gallery button.model-card").count();
