@@ -156,8 +156,9 @@ function clearArea(): { left: number; top: number; right: number; bottom: number
 
 export const reducedMotion = () => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// The cursor, its name tag and a highlight of what the request touches. The camera pans
-// only when the target is hidden behind a panel or off screen, and never changes zoom.
+// The cursor, its name tag and a highlight of what the request touches. On the flat map the
+// camera pans only when the target is hidden behind a panel or off screen; in 3D it glides to
+// every target. It never changes zoom.
 export function FollowCursor({ step, who, camera, duration }: { step: FollowStep; who: string; camera: boolean; duration: number }) {
   const { proj } = useMap();
   // The glide from the previous target: set while rendering so the first frame never jumps ahead.
@@ -185,6 +186,14 @@ export function FollowCursor({ step, who, camera, duration }: { step: FollowStep
     if (!camera || !proj || !step.xy) return;
     const area = clearArea();
     if (!area) return;
+    // 3D: the tilted camera glides to every request's place, keeping zoom, tilt and bearing,
+    // and centres it in the part of the map the panels leave open.
+    const base = document.getElementById("base");
+    if (proj.view3d?.on && base) {
+      const offset: [number, number] = [(area.left + area.right - base.clientWidth) / 2, (area.top + area.bottom - base.clientHeight) / 2];
+      proj.view3d.ease(step.xy, offset, !reducedMotion());
+      return;
+    }
     const p = proj.xy(step.xy);
     if (p.x >= area.left && p.x <= area.right && p.y >= area.top && p.y <= area.bottom) return;
     proj.panBy(p.x - (area.left + area.right) / 2, p.y - (area.top + area.bottom) / 2, !reducedMotion());
