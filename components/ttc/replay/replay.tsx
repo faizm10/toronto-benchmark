@@ -29,6 +29,9 @@ import { SlowZoneLayer } from "./track";
 import { DemandLayer } from "./demand";
 import { StoryMode, storySteps, type StoryStep } from "./story-mode";
 import { ProviderLogo } from "@/components/research/provider-logo";
+import { View3DButton, type View3DControl } from "../view-3d";
+import { Union3D } from "./union-3d";
+import { Underground } from "../underground/underground";
 import type { CatalogEntry, LogEntry, Run } from "./types";
 
 // Chart windows in years, centred on the selected year. Only those shorter than the run are offered.
@@ -124,6 +127,7 @@ export function Replay({
   fit,
   active = true,
   catalog = [],
+  view3d,
 }: {
   net: Network;
   hist: History;
@@ -135,6 +139,8 @@ export function Replay({
   active?: boolean;
   // Checked-in AI runs (replays/), listed in the model gallery and loaded on demand.
   catalog?: CatalogEntry[];
+  // The 3D view of Union Station: toggle, availability and recentre.
+  view3d?: View3DControl;
 }) {
   const [{ runs, existing, pair }] = React.useState(() => loadRuns(net, hist));
   const [, rerender] = React.useReducer((x: number) => x + 1, 0);
@@ -539,6 +545,21 @@ export function Replay({
       <SlowZoneLayer run={current} frame={f} />
       <ProjectLayer frame={f} onProject={(id, stop) => setModal({ kind: "project", id, stop })} />
       {steps[at] && <FollowCursor step={steps[at]} who={who} camera={playing || !!live} duration={Math.min(650, dwell * 0.45)} />}
+      {view3d?.under ? (
+        <Underground net={net} run={current} frame={f} focus={steps[at]?.xy ?? null} onExit={() => view3d.underground(false)} />
+      ) : (
+        view3d?.on && (
+          <Union3D
+            net={net}
+            frame={f}
+            onProject={(id) => setModal({ kind: "project", id })}
+            onRecentre={view3d.home}
+            onUnderground={() => view3d.underground(true)}
+            photo={view3d.photo}
+            onStreetView={view3d.streetView}
+          />
+        )
+      )}
       {live && (
         <div id="livebar" className="glass live-pill" role="status" data-state={live.error ? "stopped" : "running"}>
           <i aria-hidden />
@@ -598,6 +619,7 @@ export function Replay({
             <Database className="bench-icon" />
             <span>TTC data</span>
           </Button>
+          {view3d && <View3DButton view={view3d} />}
         </div>
       </div>
 
